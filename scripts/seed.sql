@@ -110,14 +110,6 @@ INSERT OR IGNORE INTO members (
 
 INSERT OR IGNORE INTO posts (id, author_id, tag, title, url, body, created_at) VALUES
   (
-    '22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111201', 'job',
-    'Technical Co-Founder / Founding CTO — municipal building-condition data for commercial insurers', '',
-    'Commercial property insurers underwrite billions in apartment and mixed-use buildings every year while flying blind on interior condition. We turn messy municipal inspection and violation records into building-level risk reports, have early carrier evaluations running, and published empirical lift on predicting building fires.
-
-Looking for a Chicago technical co-founder to own and scale the core data platform (Python, Postgres/PostGIS, AWS). Significant equity + co-founder title. Reach out with something gnarly you have built.',
-    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 hours')
-  ),
-  (
     '22222222-2222-4222-8222-222222222302', '11111111-1111-4111-8111-111111111202', 'building',
     'Autonomous medical delivery drones out of South Loop — looking for fast local 3D printer access', '',
     'Putting together a small team here in Chicago to build medical delivery drones for open field markets. Running into holiday and administrative delays trying to book university labs (Canvas courses, multi-week approvals, unreturned phone calls).
@@ -286,18 +278,6 @@ INSERT OR IGNORE INTO comments (id, post_id, author_id, parent_id, body, created
     strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-5 hours')
   ),
   (
-    '33333333-3333-4333-8333-333333333410', '22222222-2222-4222-8222-222222222301',
-    '11111111-1111-4111-8111-111111111205', NULL,
-    'Refreshing to see a real problem with actual carrier pull instead of another generic wrapper. Are you ingesting multi-city municipal schemas yet or focused on Cook County first?',
-    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hours')
-  ),
-  (
-    '33333333-3333-4333-8333-333333333411', '22222222-2222-4222-8222-222222222301',
-    '11111111-1111-4111-8111-111111111201', '33333333-3333-4333-8333-333333333410',
-    'Started in Chicago/Cook County and now normalizing several major metros. Every city stores parcel IDs and inspection outcomes differently, which is why the data engineering moat is real.',
-    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-45 minutes')
-  ),
-  (
     '33333333-3333-4333-8333-333333333412', '22222222-2222-4222-8222-222222222315',
     '11111111-1111-4111-8111-111111111208', NULL,
     'Raising from coastal funds while building engineering and customer ops in Chicago is a very real arbitrage. Retention is night and day compared to SF, and a huge chunk of US logistics, insurance, and manufacturing buyers are within a 30-minute drive.',
@@ -305,13 +285,6 @@ INSERT OR IGNORE INTO comments (id, post_id, author_id, parent_id, body, created
   );
 
 INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES
-  -- Post 301 (6 pts)
-  ('22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 hours')),
-  ('22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111205', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hours')),
-  ('22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hours')),
-  ('22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hours')),
-  ('22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111203', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-50 minutes')),
-  ('22222222-2222-4222-8222-222222222301', '11111111-1111-4111-8111-111111111204', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-40 minutes')),
   -- Post 302 (5 pts)
   ('22222222-2222-4222-8222-222222222302', '11111111-1111-4111-8111-111111111202', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-4 hours')),
   ('22222222-2222-4222-8222-222222222302', '11111111-1111-4111-8111-111111111207', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-3 hours')),
