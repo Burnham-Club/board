@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "burnham-club-board",
+  "name": "board",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -9,15 +9,14 @@
     "binding": "ASSETS"
   },
   "vars": {
-    "APP_URL": "",
+    "APP_URL": "https://board.burnham-club.workers.dev",
     "EMAIL_FROM": ""
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "burnham-club-db",
-      // Replace with your real ID after running: npx wrangler d1 create burnham-club-db
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "6f5b926b-7452-4127-a5c0-da80283a01ae",
       "migrations_dir": "migrations"
     }
   ]
