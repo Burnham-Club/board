@@ -10,6 +10,7 @@ Minimal, invite-only Hacker News-style forum and member directory, built for **G
   - `/profile` — Single profile page with `Public` / `Private` visibility, role type, optional copy/paste AI fill helper, and `skip`. Mandatory fields are required before posting, commenting, or reaching out. Usernames are permanent once created.
   - `/` — Single-row top bar (`top | new | [category ▾] | people | submit`), live upvotes, and category filtering across 6 tags (`Building`, `News`, `Question`, `Job`, `Capital`, `Event`).
   - `/submit` — Dedicated post submission page.
+  - `/guidelines` — Burnham Club Forum Guidelines.
   - `/post/[id]` — Post thread and nested comments.
   - `/people` — Public member directory (`Member (N)`).
   - `/u/[handle]` — Profile view/editor, plus `/submissions`, `/comments`, and `/password`.
