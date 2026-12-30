@@ -5,7 +5,10 @@ import {
   passwordFingerprint,
   verifyPassword,
 } from "../src/lib/password.ts";
-import { parseProfilePaste } from "../src/lib/profile-parser.ts";
+import {
+  buildProfilePrompt,
+  parseProfilePaste,
+} from "../src/lib/profile-parser.ts";
 import {
   computeHnScore,
   isProfileComplete,
@@ -134,28 +137,38 @@ test("username validation and strict AI paste parser", () => {
   assert.equal(isValidUsername("a"), false);
   assert.equal(isValidUsername("bad name"), false);
 
+  const prompt = buildProfilePrompt("founder");
+  assert.match(prompt, /Role \/ Company:/);
+  assert.match(prompt, /Signal \(messenger handle\):/);
+  assert.ok(
+    prompt.indexOf("Website:") < prompt.indexOf("Signal (messenger handle):") &&
+      prompt.indexOf("Signal (messenger handle):") < prompt.indexOf("X:")
+  );
+
   const parsed = parseProfilePaste(`
 Name: Jane Doe
 Type: Builder
-Company / Role: Staff Engineer
+Role / Company: Staff Engineer @ Acme
 Building: Fast Postgres tools
 Can Help With: SQL tuning
 Needs: Founding roles in Chicago
-Signal: @janedoe
 Website: https://example.com
+Signal (messenger handle): @janedoe
 X: @janedoe
 ---
 Ignore anything below this line
 `);
   assert.equal(parsed.full_name, "Jane Doe");
   assert.equal(parsed.member_type, "builder");
-  assert.equal(parsed.company_role, "Staff Engineer");
+  assert.equal(parsed.company_role, "Staff Engineer @ Acme");
   assert.equal(parsed.building, "Fast Postgres tools");
+  assert.equal(parsed.website_url, "https://example.com");
+  assert.equal(parsed.signal_handle, "@janedoe");
   assert.equal(parsed.x_handle, "janedoe");
 
   // Single-line collapsed Markdown paste (chat UIs collapse single newlines into spaces)
   const collapsed = parseProfilePaste(
-    "Name: Alex Rivera Type: Founder Company / Role: Founder & CEO, Lakefront Labs Building: Municipal property risk signals. Can Help With: Data pipelines. Needs: Chicago engineers. Signal: Website: https://example.com X:"
+    "Name: Alex Rivera Type: Founder Role / Company: Founder & CEO, Lakefront Labs Building: Municipal property risk signals. Can Help With: Data pipelines. Needs: Chicago engineers. Website: https://example.com Signal (messenger handle): X:"
   );
   assert.equal(collapsed.full_name, "Alex Rivera");
   assert.equal(collapsed.member_type, "founder");
@@ -166,4 +179,11 @@ Ignore anything below this line
   assert.equal(collapsed.website_url, "https://example.com");
   assert.equal(collapsed.signal_handle, undefined);
   assert.equal(collapsed.x_handle, undefined);
+
+  // Backwards compatibility for legacy labels
+  const legacy = parseProfilePaste(
+    "Company / Role: CTO, Example Co\nSignal: @legacy"
+  );
+  assert.equal(legacy.company_role, "CTO, Example Co");
+  assert.equal(legacy.signal_handle, "@legacy");
 });

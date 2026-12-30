@@ -226,7 +226,7 @@ export function ProfileForm({
 
             <tr>
               <td className="profile-label">
-                <label htmlFor="company_role">company / role{req}:</label>
+                <label htmlFor="company_role">role / company{req}:</label>
               </td>
               <td>
                 <input
@@ -298,23 +298,6 @@ export function ProfileForm({
 
             <tr>
               <td className="profile-label">
-                <label htmlFor="signal_handle">signal:</label>
-              </td>
-              <td>
-                <input
-                  id="signal_handle"
-                  name="signal_handle"
-                  type="text"
-                  maxLength={PROFILE_LIMITS.signal_handle}
-                  className="hn-input-lg"
-                  value={signalHandle}
-                  onChange={(e) => setSignalHandle(e.target.value)}
-                />
-              </td>
-            </tr>
-
-            <tr>
-              <td className="profile-label">
                 <label htmlFor="website_url">website:</label>
               </td>
               <td>
@@ -326,6 +309,23 @@ export function ProfileForm({
                   className="hn-input-lg"
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
+                />
+              </td>
+            </tr>
+
+            <tr>
+              <td className="profile-label">
+                <label htmlFor="signal_handle">signal:</label>
+              </td>
+              <td>
+                <input
+                  id="signal_handle"
+                  name="signal_handle"
+                  type="text"
+                  maxLength={PROFILE_LIMITS.signal_handle}
+                  className="hn-input-lg"
+                  value={signalHandle}
+                  onChange={(e) => setSignalHandle(e.target.value)}
                 />
               </td>
             </tr>

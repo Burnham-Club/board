@@ -24,7 +24,7 @@ export const PROFILE_LIMITS = {
 /** Single source of truth for mandatory fields on public profiles. */
 export const PUBLIC_REQUIRED_FIELDS = [
   { key: "member_type", label: "Role type" },
-  { key: "company_role", label: "Company / role" },
+  { key: "company_role", label: "Role / company" },
   { key: "building", label: "Building" },
   { key: "capabilities", label: "Can help with" },
   { key: "needs", label: "Needs" },

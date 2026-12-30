@@ -10,12 +10,12 @@ export function buildProfilePrompt(memberType?: string): string {
 
 Name:
 Type: [Founder, Builder, Investor, Corporate, Operator, or Other]
-Company / Role:
+Role / Company:
 Building:
 Can Help With:
 Needs:
-Signal:
 Website:
+Signal (messenger handle):
 X:`;
 }
 
@@ -34,6 +34,7 @@ export interface ParsedProfileFields {
 const LABEL_MAP: Record<string, keyof ParsedProfileFields> = {
   name: "full_name",
   type: "member_type",
+  "role / company": "company_role",
   "company / role": "company_role",
   company: "company_role",
   role: "company_role",
@@ -41,8 +42,10 @@ const LABEL_MAP: Record<string, keyof ParsedProfileFields> = {
   "can help with": "capabilities",
   capabilities: "capabilities",
   needs: "needs",
-  signal: "signal_handle",
   website: "website_url",
+  "signal (messenger handle)": "signal_handle",
+  "signal handle": "signal_handle",
+  signal: "signal_handle",
   x: "x_handle",
 };
 
@@ -66,7 +69,7 @@ function normalizeLabelBoundaries(raw: string): string {
     .replace(/\s*```$/gm, "");
 
   return stripped.replace(
-    /\s+(?:\*\*)?(Name|Type|Company\s*\/\s*Role|Building|Can Help With|Capabilities|Needs|Signal|Website|X)(?:\*\*)?\s*:/g,
+    /\s+(?:\*\*)?(Name|Type|Role\s*\/\s*Company|Company\s*\/\s*Role|Building|Can Help With|Capabilities|Needs|Website|Signal(?:\s*\(messenger handle\)|\s+[Hh]andle)?|X)(?:\*\*)?\s*:/g,
     "\n$1:"
   );
 }

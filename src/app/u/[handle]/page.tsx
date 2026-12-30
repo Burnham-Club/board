@@ -89,7 +89,7 @@ export default async function UserProfilePage({
   const rows: [string, string][] = [
     ["name", memberView.full_name],
     ["type", getMemberTypeLabel(memberView.member_type)],
-    ["company / role", memberView.company_role],
+    ["role / company", memberView.company_role],
     ["building", memberView.building],
     ["can help with", memberView.capabilities],
     ["needs", memberView.needs],
@@ -114,6 +114,21 @@ export default async function UserProfilePage({
                 <td>{value}</td>
               </tr>
             ))}
+            {memberView.website_url && (
+              <tr>
+                <td className="profile-label">website:</td>
+                <td>
+                  <a
+                    href={memberView.website_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="accent-link"
+                  >
+                    {memberView.website_url}
+                  </a>
+                </td>
+              </tr>
+            )}
             {memberView.signal_handle && (
               <tr>
                 <td className="profile-label">signal:</td>
@@ -122,30 +137,18 @@ export default async function UserProfilePage({
                 </td>
               </tr>
             )}
-            {(memberView.website_url || memberView.x_handle) && (
+            {memberView.x_handle && (
               <tr>
-                <td className="profile-label">links:</td>
-                <td className="action-row" style={{ marginTop: 0 }}>
-                  {memberView.website_url && (
-                    <a
-                      href={memberView.website_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="accent-link"
-                    >
-                      website
-                    </a>
-                  )}
-                  {memberView.x_handle && (
-                    <a
-                      href={`https://x.com/${memberView.x_handle}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="accent-link"
-                    >
-                      x/{memberView.x_handle}
-                    </a>
-                  )}
+                <td className="profile-label">x:</td>
+                <td>
+                  <a
+                    href={`https://x.com/${memberView.x_handle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="accent-link"
+                  >
+                    @{memberView.x_handle}
+                  </a>
                 </td>
               </tr>
             )}
