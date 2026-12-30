@@ -1,0 +1,28 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js & Cloudflare build outputs
+/.next/
+/.open-next/
+/.wrangler/
+/out/
+/build
+
+# Local database & demo state (never commit member data)
+/data/
+*.sqlite
+*.db
+
+# Environment & secrets (never commit)
+.env
+.env*.local
+.dev.vars
+
+# Logs & misc
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+cloudflare-env.d.ts

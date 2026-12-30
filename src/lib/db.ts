@@ -1,0 +1,548 @@
+import crypto from "crypto";
+import { getBindings } from "./cloudflare";
+import type {
+  AuthorComment,
+  FeedPost,
+  MemberAuth,
+  MemberView,
+  OwnProfile,
+  PostComment,
+  PostTag,
+  PublicMember,
+} from "./types";
+import { computeHnScore, isValidUsername, normalizeUsername } from "./validation";
+
+const MEMBER_AUTH_COLS = `
+  id, email, handle, password_hash, member_type, full_name, company_role,
+  signal_handle, website_url, x_handle, building, capabilities, needs,
+  is_public, onboarded, created_at
+`;
+
+const PUBLIC_MEMBER_COLS = `
+  id, handle, member_type, full_name, company_role, signal_handle,
+  website_url, x_handle, building, capabilities, needs, is_public, created_at
+`;
+
+const POST_SELECT = `
+  SELECT
+    p.id, p.author_id, m.handle AS author_handle, p.tag, p.title, p.url, p.body, p.created_at,
+    (SELECT COUNT(*) FROM upvotes u WHERE u.post_id = p.id) AS points,
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
+    EXISTS (SELECT 1 FROM upvotes u WHERE u.post_id = p.id AND u.member_id = ?) AS viewer_upvoted
+  FROM posts p
+  JOIN members m ON m.id = p.author_id
+`;
+
+function db() {
+  return getBindings().DB;
+}
+
+function mapMemberAuth(row: Record<string, unknown> | null): MemberAuth | null {
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    email: String(row.email),
+    handle: String(row.handle),
+    password_hash: String(row.password_hash ?? ""),
+    member_type: String(row.member_type ?? ""),
+    full_name: String(row.full_name ?? ""),
+    company_role: String(row.company_role ?? ""),
+    signal_handle: String(row.signal_handle ?? ""),
+    website_url: String(row.website_url ?? ""),
+    x_handle: String(row.x_handle ?? ""),
+    building: String(row.building ?? ""),
+    capabilities: String(row.capabilities ?? ""),
+    needs: String(row.needs ?? ""),
+    is_public: Boolean(row.is_public),
+    onboarded: Boolean(row.onboarded),
+    created_at: String(row.created_at),
+  };
+}
+
+function mapPublicMember(row: Record<string, unknown>): PublicMember {
+  return {
+    id: String(row.id),
+    handle: String(row.handle),
+    member_type: String(row.member_type ?? ""),
+    full_name: String(row.full_name ?? ""),
+    company_role: String(row.company_role ?? ""),
+    signal_handle: String(row.signal_handle ?? ""),
+    website_url: String(row.website_url ?? ""),
+    x_handle: String(row.x_handle ?? ""),
+    building: String(row.building ?? ""),
+    capabilities: String(row.capabilities ?? ""),
+    needs: String(row.needs ?? ""),
+    is_public: true,
+    created_at: String(row.created_at),
+  };
+}
+
+function mapFeedPost(row: Record<string, unknown>): FeedPost {
+  return {
+    id: String(row.id),
+    author_id: String(row.author_id),
+    author_handle: String(row.author_handle),
+    tag: String(row.tag) as PostTag,
+    title: String(row.title),
+    url: String(row.url ?? ""),
+    body: String(row.body ?? ""),
+    created_at: String(row.created_at),
+    points: Number(row.points ?? 0),
+    comment_count: Number(row.comment_count ?? 0),
+    viewer_upvoted: Boolean(row.viewer_upvoted),
+  };
+}
+
+// ============================================================================
+// Members
+// ============================================================================
+
+export async function findMemberAuthById(id: string): Promise<MemberAuth | null> {
+  const row = await db()
+    .prepare(`SELECT ${MEMBER_AUTH_COLS} FROM members WHERE id = ?`)
+    .bind(id)
+    .first();
+  return mapMemberAuth(row);
+}
+
+export async function findMemberAuthByEmail(
+  email: string
+): Promise<MemberAuth | null> {
+  const row = await db()
+    .prepare(`SELECT ${MEMBER_AUTH_COLS} FROM members WHERE email = ?`)
+    .bind(email.trim().toLowerCase())
+    .first();
+  return mapMemberAuth(row);
+}
+
+export async function findMemberAuthByIdentifier(
+  identifier: string
+): Promise<MemberAuth | null> {
+  const clean = identifier.trim().toLowerCase();
+  if (!clean) return null;
+  const col = clean.includes("@") ? "email" : "handle";
+  const row = await db()
+    .prepare(`SELECT ${MEMBER_AUTH_COLS} FROM members WHERE ${col} = ?`)
+    .bind(clean)
+    .first();
+  return mapMemberAuth(row);
+}
+
+export async function findMemberViewByHandle(
+  handle: string
+): Promise<MemberView | null> {
+  const row = await db()
+    .prepare(`SELECT ${PUBLIC_MEMBER_COLS} FROM members WHERE handle = ?`)
+    .bind(normalizeUsername(handle))
+    .first();
+  if (!row) return null;
+  if (!Boolean(row.is_public)) {
+    return {
+      id: String(row.id),
+      handle: String(row.handle),
+      is_public: false,
+      created_at: String(row.created_at),
+    };
+  }
+  return mapPublicMember(row);
+}
+
+export async function listPublicMembers(): Promise<PublicMember[]> {
+  const { results } = await db()
+    .prepare(
+      `SELECT ${PUBLIC_MEMBER_COLS} FROM members WHERE onboarded = 1 AND is_public = 1 ORDER BY created_at DESC`
+    )
+    .all();
+  return results.map(mapPublicMember);
+}
+
+export class UserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserFacingError";
+  }
+}
+
+export async function createMemberWithPassword(input: {
+  email: string;
+  handle: string;
+  passwordHash: string;
+}): Promise<MemberAuth> {
+  const email = input.email.trim().toLowerCase();
+  const handle = normalizeUsername(input.handle);
+  if (!isValidUsername(handle)) {
+    throw new UserFacingError(
+      "Username must be 2-24 lowercase letters, numbers, underscores, or hyphens."
+    );
+  }
+
+  const [existingEmail, existingHandle] = await Promise.all([
+    db().prepare("SELECT id FROM members WHERE email = ?").bind(email).first(),
+    db().prepare("SELECT id FROM members WHERE handle = ?").bind(handle).first(),
+  ]);
+  if (existingEmail) {
+    throw new UserFacingError("An account with that email already exists.");
+  }
+  if (existingHandle) {
+    throw new UserFacingError("That username is taken. Please choose another.");
+  }
+
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await db()
+    .prepare(
+      `INSERT INTO members (
+        id, email, handle, password_hash, is_public, onboarded, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, 1, 0, ?, ?)`
+    )
+    .bind(id, email, handle, input.passwordHash, now, now)
+    .run();
+
+  return {
+    id,
+    email,
+    handle,
+    password_hash: input.passwordHash,
+    member_type: "",
+    full_name: "",
+    company_role: "",
+    signal_handle: "",
+    website_url: "",
+    x_handle: "",
+    building: "",
+    capabilities: "",
+    needs: "",
+    is_public: true,
+    onboarded: false,
+    created_at: now,
+  };
+}
+
+export async function updateOwnProfile(
+  memberId: string,
+  patch: Pick<
+    OwnProfile,
+    | "is_public"
+    | "full_name"
+    | "member_type"
+    | "company_role"
+    | "signal_handle"
+    | "website_url"
+    | "x_handle"
+    | "building"
+    | "capabilities"
+    | "needs"
+  >
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db()
+    .prepare(
+      `UPDATE members SET
+        is_public = ?, full_name = ?, member_type = ?, company_role = ?,
+        signal_handle = ?, website_url = ?, x_handle = ?,
+        building = ?, capabilities = ?, needs = ?, onboarded = 1, updated_at = ?
+      WHERE id = ?`
+    )
+    .bind(
+      patch.is_public ? 1 : 0,
+      patch.full_name,
+      patch.member_type,
+      patch.company_role,
+      patch.signal_handle,
+      patch.website_url,
+      patch.x_handle,
+      patch.building,
+      patch.capabilities,
+      patch.needs,
+      now,
+      memberId
+    )
+    .run();
+}
+
+export async function updateMemberPassword(
+  memberId: string,
+  passwordHash: string
+): Promise<void> {
+  await db()
+    .prepare("UPDATE members SET password_hash = ?, updated_at = ? WHERE id = ?")
+    .bind(passwordHash, new Date().toISOString(), memberId)
+    .run();
+}
+
+// ============================================================================
+// Password Reset Tokens (atomic consumption + per-email rate limit)
+// ============================================================================
+
+export async function countRecentResetTokens(
+  email: string,
+  windowMinutes = 60
+): Promise<number> {
+  const since = new Date(Date.now() - windowMinutes * 60_000).toISOString();
+  const row = await db()
+    .prepare(
+      "SELECT COUNT(*) AS cnt FROM password_reset_tokens WHERE email = ? AND created_at > ?"
+    )
+    .bind(email.trim().toLowerCase(), since)
+    .first<{ cnt: number }>();
+  return Number(row?.cnt ?? 0);
+}
+
+export async function createResetToken(email: string): Promise<string> {
+  const token = crypto.randomBytes(24).toString("base64url");
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 20 * 60_000).toISOString();
+  await db()
+    .prepare(
+      "INSERT INTO password_reset_tokens (token, email, expires_at, used_at, created_at) VALUES (?, ?, ?, NULL, ?)"
+    )
+    .bind(token, email.trim().toLowerCase(), expiresAt, now)
+    .run();
+  return token;
+}
+
+export async function isResetTokenValid(token: string): Promise<boolean> {
+  const row = await db()
+    .prepare(
+      "SELECT token FROM password_reset_tokens WHERE token = ? AND used_at IS NULL AND expires_at > ?"
+    )
+    .bind(token, new Date().toISOString())
+    .first();
+  return Boolean(row);
+}
+
+/** Single-use atomic token consumption. */
+export async function consumeResetTokenAtomic(
+  token: string
+): Promise<string | null> {
+  const now = new Date().toISOString();
+  const row = await db()
+    .prepare(
+      "UPDATE password_reset_tokens SET used_at = ? WHERE token = ? AND used_at IS NULL AND expires_at > ? RETURNING email"
+    )
+    .bind(now, token, now)
+    .first<{ email: string }>();
+  return row?.email ?? null;
+}
+
+// ============================================================================
+// Posts & Upvotes
+// ============================================================================
+
+export async function listPosts(params: {
+  viewerId: string;
+  tag?: PostTag;
+  authorId?: string;
+  sort?: "top" | "new";
+  limit?: number;
+}): Promise<FeedPost[]> {
+  const { viewerId, tag, authorId, sort = "top", limit = 60 } = params;
+  const where: string[] = [];
+  const binds: unknown[] = [viewerId];
+
+  if (tag) {
+    where.push("p.tag = ?");
+    binds.push(tag);
+  }
+  if (authorId) {
+    where.push("p.author_id = ?");
+    binds.push(authorId);
+  }
+  binds.push(limit);
+
+  const sql = `${POST_SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY p.created_at DESC LIMIT ?`;
+  const { results } = await db().prepare(sql).bind(...binds).all();
+  const posts = results.map(mapFeedPost);
+
+  if (sort === "top") {
+    const nowMs = Date.now();
+    posts.sort(
+      (a, b) =>
+        computeHnScore(b.points, b.created_at, nowMs) -
+        computeHnScore(a.points, a.created_at, nowMs)
+    );
+  }
+  return posts;
+}
+
+export async function getPostById(
+  postId: string,
+  viewerId: string
+): Promise<FeedPost | null> {
+  const row = await db()
+    .prepare(`${POST_SELECT} WHERE p.id = ?`)
+    .bind(viewerId, postId)
+    .first();
+  return row ? mapFeedPost(row) : null;
+}
+
+export async function createPost(input: {
+  authorId: string;
+  tag: PostTag;
+  title: string;
+  url: string;
+  body: string;
+}): Promise<string> {
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await db().batch([
+    db()
+      .prepare(
+        "INSERT INTO posts (id, author_id, tag, title, url, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      )
+      .bind(id, input.authorId, input.tag, input.title, input.url, input.body, now),
+    db()
+      .prepare(
+        "INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES (?, ?, ?)"
+      )
+      .bind(id, input.authorId, now),
+  ]);
+  return id;
+}
+
+export async function toggleUpvote(
+  postId: string,
+  memberId: string
+): Promise<{ upvoted: boolean; points: number }> {
+  const existing = await db()
+    .prepare("SELECT post_id FROM upvotes WHERE post_id = ? AND member_id = ?")
+    .bind(postId, memberId)
+    .first();
+
+  let upvoted: boolean;
+  if (existing) {
+    await db()
+      .prepare("DELETE FROM upvotes WHERE post_id = ? AND member_id = ?")
+      .bind(postId, memberId)
+      .run();
+    upvoted = false;
+  } else {
+    await db()
+      .prepare(
+        "INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES (?, ?, ?)"
+      )
+      .bind(postId, memberId, new Date().toISOString())
+      .run();
+    upvoted = true;
+  }
+
+  const countRow = await db()
+    .prepare("SELECT COUNT(*) AS cnt FROM upvotes WHERE post_id = ?")
+    .bind(postId)
+    .first<{ cnt: number }>();
+
+  return { upvoted, points: Number(countRow?.cnt ?? 0) };
+}
+
+// ============================================================================
+// Comments
+// ============================================================================
+
+export async function listCommentsForPost(
+  postId: string
+): Promise<PostComment[]> {
+  const { results } = await db()
+    .prepare(
+      `SELECT c.id, c.post_id, c.author_id, m.handle AS author_handle, c.parent_id, c.body, c.created_at
+       FROM comments c
+       JOIN members m ON m.id = c.author_id
+       WHERE c.post_id = ?
+       ORDER BY c.created_at ASC`
+    )
+    .bind(postId)
+    .all();
+
+  return results.map((r) => ({
+    id: String(r.id),
+    post_id: String(r.post_id),
+    author_id: String(r.author_id),
+    author_handle: String(r.author_handle),
+    parent_id: r.parent_id ? String(r.parent_id) : null,
+    body: String(r.body),
+    created_at: String(r.created_at),
+  }));
+}
+
+export async function listCommentsByAuthor(
+  authorId: string,
+  limit = 50
+): Promise<AuthorComment[]> {
+  const { results } = await db()
+    .prepare(
+      `SELECT c.id, c.post_id, c.body, c.created_at, p.title AS post_title, p.tag AS post_tag
+       FROM comments c
+       JOIN posts p ON p.id = c.post_id
+       WHERE c.author_id = ?
+       ORDER BY c.created_at DESC
+       LIMIT ?`
+    )
+    .bind(authorId, limit)
+    .all();
+
+  return results.map((r) => ({
+    id: String(r.id),
+    post_id: String(r.post_id),
+    body: String(r.body),
+    created_at: String(r.created_at),
+    post_title: String(r.post_title),
+    post_tag: String(r.post_tag) as PostTag,
+  }));
+}
+
+export async function createComment(input: {
+  postId: string;
+  authorId: string;
+  parentId: string | null;
+  body: string;
+}): Promise<void> {
+  await db()
+    .prepare(
+      "INSERT INTO comments (id, post_id, author_id, parent_id, body, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    )
+    .bind(
+      crypto.randomUUID(),
+      input.postId,
+      input.authorId,
+      input.parentId,
+      input.body,
+      new Date().toISOString()
+    )
+    .run();
+}
+
+// ============================================================================
+// Reach-out rate limit log (note body is emailed, never persisted)
+// ============================================================================
+
+export async function countRecentIntros(
+  senderId: string,
+  windowMinutes = 60
+): Promise<number> {
+  const since = new Date(Date.now() - windowMinutes * 60_000).toISOString();
+  const row = await db()
+    .prepare(
+      "SELECT COUNT(*) AS cnt FROM intros WHERE sender_id = ? AND created_at > ?"
+    )
+    .bind(senderId, since)
+    .first<{ cnt: number }>();
+  return Number(row?.cnt ?? 0);
+}
+
+export async function recordIntroSend(input: {
+  postId: string | null;
+  senderId: string;
+  recipientId: string;
+}): Promise<void> {
+  await db()
+    .prepare(
+      "INSERT INTO intros (id, post_id, sender_id, recipient_id, created_at) VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(
+      crypto.randomUUID(),
+      input.postId,
+      input.senderId,
+      input.recipientId,
+      new Date().toISOString()
+    )
+    .run();
+}

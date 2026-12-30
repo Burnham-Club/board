@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "burnham-club-board",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "APP_URL": "",
+    "EMAIL_FROM": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "burnham-club-db",
+      // Replace with your real ID after running: npx wrangler d1 create burnham-club-db
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // Optional: Cloudflare Email Sending binding (in beta on Workers Free & Paid;
+  // Free sends to verified destination addresses only, Paid sends to any address).
+  // Uncomment after onboarding your domain in Cloudflare Email Service:
+  // "send_email": [
+  //   {
+  //     "name": "SEND_EMAIL"
+  //   }
+  // ]
+}
