@@ -142,10 +142,6 @@ test("sanitizeNextPath blocks open redirects including backslash tricks", () => 
   assert.equal(sanitizeNextPath("/?compose=1"), "/submit");
   assert.equal(sanitizeNextPath("/people"), "/people");
   assert.equal(sanitizeNextPath("/post/7k4m2p9"), "/post/7k4m2p9");
-  assert.equal(
-    sanitizeNextPath("/post/7k4m2p9?reachout=1"),
-    "/post/7k4m2p9?reachout=1"
-  );
   assert.equal(sanitizeNextPath("/post/22222222-2222-4222-8222-222222222201"), "/post/22222222-2222-4222-8222-222222222201");
   assert.equal(sanitizeNextPath("/u/maya_chi"), "/u/maya_chi");
 

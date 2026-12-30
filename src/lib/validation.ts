@@ -57,7 +57,7 @@ export function sanitizeNextPath(raw: string | undefined | null): string {
   if (s === "/" || s === "/submit") return s;
   if (s === "compose" || s === "/?compose=1") return "/submit";
   if (s === "/people") return s;
-  if (/^\/post\/[a-z0-9-]{6,64}(\?reachout=1)?$/i.test(s)) return s;
+  if (/^\/post\/[a-z0-9-]{6,64}$/i.test(s)) return s;
   if (/^\/u\/[a-z0-9_-]{2,24}$/i.test(s)) return s;
   return "/";
 }

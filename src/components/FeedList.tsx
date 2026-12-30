@@ -69,20 +69,7 @@ export function FeedList({ posts, viewerId }: FeedListProps) {
                     ? "discuss"
                     : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
                 </Link>
-                {isOwn ? (
-                  <DeletePostControl postId={post.id} />
-                ) : (
-                  <>
-                    {" "}
-                    |{" "}
-                    <Link
-                      href={`/post/${post.id}?reachout=1`}
-                      className="accent-link"
-                    >
-                      reach out
-                    </Link>
-                  </>
-                )}
+                {isOwn && <DeletePostControl postId={post.id} />}
               </div>
             </div>
           </li>

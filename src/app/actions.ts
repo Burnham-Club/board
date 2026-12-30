@@ -12,7 +12,6 @@ import {
 } from "@/lib/auth";
 import {
   consumeResetTokenAtomic,
-  countRecentIntros,
   countRecentResetTokens,
   createComment,
   createMemberWithPassword,
@@ -21,15 +20,12 @@ import {
   deleteOwnComment,
   deleteOwnPost,
   findMemberAuthByEmail,
-  findMemberAuthById,
   findMemberAuthByIdentifier,
-  getPostById,
-  recordIntroSend,
   updateMemberPassword,
   updateOwnProfile,
   UserFacingError,
 } from "@/lib/db";
-import { sendPasswordResetEmail, sendReachOutEmail } from "@/lib/email";
+import { sendPasswordResetEmail } from "@/lib/email";
 import { isSafeHttpUrl, normalizeXHandle } from "@/lib/format";
 import {
   DUMMY_PASSWORD_HASH,
@@ -434,56 +430,4 @@ export async function deleteCommentAction(
     redirect(`/post/${targetPostId}`);
   }
   return { ok: "Comment deleted." };
-}
-
-export async function reachOutAction(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  const sender = await getCurrentMember();
-  if (!sender) redirect("/login");
-  if (!isProfileComplete(sender)) {
-    return { error: "Complete required profile fields before reaching out." };
-  }
-
-  const recipientId = str(formData, "recipientId");
-  const postId = str(formData, "postId") || null;
-  const note = str(formData, "note");
-
-  if (!recipientId || recipientId === sender.id) {
-    return { error: "Invalid recipient." };
-  }
-  if (!note || note.length > 2000) {
-    return { error: "Message must be 1-2,000 characters." };
-  }
-
-  const recent = await countRecentIntros(sender.id, 60);
-  if (recent >= 10) {
-    return { error: "Hourly reach-out limit reached. Try again later." };
-  }
-
-  const recipient = await findMemberAuthById(recipientId);
-  if (!recipient) {
-    return { error: "Member not found." };
-  }
-
-  const post = postId ? await getPostById(postId, sender.id) : null;
-
-  try {
-    await sendReachOutEmail({
-      sender,
-      recipientEmail: recipient.email,
-      post,
-      note,
-    });
-    await recordIntroSend({
-      postId: post?.id ?? null,
-      senderId: sender.id,
-      recipientId: recipient.id,
-    });
-  } catch {
-    return { error: "Could not send message right now." };
-  }
-
-  return { ok: `Sent to ${recipient.handle}.` };
 }

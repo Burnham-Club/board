@@ -13,10 +13,8 @@ import {
   timeAgo,
 } from "@/lib/format";
 import { getMemberTypeLabel } from "@/lib/types";
-import { isProfileComplete } from "@/lib/validation";
 import { Shell } from "@/components/Shell";
 import { ProfileForm } from "@/components/ProfileForm";
-import { ReachOutBox } from "@/components/ReachOutBox";
 
 export const dynamic = "force-dynamic";
 
@@ -180,15 +178,6 @@ export default async function UserProfilePage({
             </tr>
           </tbody>
         </table>
-
-        <ReachOutBox
-          recipientId={memberView.id}
-          recipientHandle={memberView.handle}
-          recipientPublicSignal={memberView.signal_handle}
-          buttonLabel={`reach out to ${memberView.handle}`}
-          profileComplete={isProfileComplete(viewer)}
-          returnPath={`/u/${memberView.handle}`}
-        />
       </div>
     </Shell>
   );

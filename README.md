@@ -10,7 +10,7 @@ Minimal, invite-only Hacker News-style forum and member directory, built for **G
   - `/profile` — Single profile page with `Public` / `Private` visibility, role type, optional copy/paste AI fill helper, and `skip`. Mandatory fields are required before posting, commenting, or reaching out. Usernames are permanent once created.
   - `/` — Single-row top bar (`top | new | [category ▾] | people | submit`), live upvotes, and category filtering across 6 tags (`Building`, `News`, `Question`, `Job`, `Capital`, `Event`).
   - `/submit` — Dedicated post submission page.
-  - `/post/[id]` — Post thread, nested comments, and private reach-out.
+  - `/post/[id]` — Post thread and nested comments.
   - `/people` — Public member directory (`Member (N)`).
   - `/u/[handle]` — Profile view/editor, plus `/submissions`, `/comments`, and `/password`.
   - `/reset-password` — Password reset form reached from an emailed link.
@@ -55,7 +55,7 @@ npm run cf:build
    npx wrangler secret put SESSION_SECRET      # 32+ random chars
    npx wrangler secret put CLUB_INVITE_CODE    # shared club invite code
    ```
-4. **Outbound email (pick one — required in production for password resets and reach-outs):**
+4. **Outbound email (pick one — required in production for password resets):**
    - **Resend:** Verify your domain in Resend (free tier includes 3,000 emails/mo) and run `npx wrangler secret put RESEND_API_KEY`.
    - **Cloudflare Email Sending:** In beta on Workers Free and Paid (Free is limited to verified destination addresses; Paid sends to any external address with 3,000 included/mo). Onboard your domain in Cloudflare Email Service and uncomment the `send_email` block in [`wrangler.jsonc`](wrangler.jsonc).
    - *Note on Worker plan:* `scrypt` password hashing takes ~70 ms of CPU per login/signup; Workers Paid is recommended in production if you hit Free-tier CPU limits.

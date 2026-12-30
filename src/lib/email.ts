@@ -1,5 +1,4 @@
 import { getBindings } from "./cloudflare";
-import type { FeedPost, OwnProfile } from "./types";
 
 function getAppUrl(): string {
   const url = process.env.APP_URL?.trim();
@@ -111,45 +110,4 @@ export async function sendPasswordResetEmail(
         ? resetUrl
         : undefined,
   };
-}
-
-export async function sendReachOutEmail(params: {
-  sender: OwnProfile;
-  recipientEmail: string;
-  post?: Pick<FeedPost, "id" | "title"> | null;
-  note: string;
-}): Promise<DeliveryMode> {
-  const { sender, recipientEmail, post, note } = params;
-  const appUrl = getAppUrl();
-
-  const subject = post
-    ? `[Burnham Club] ${sender.full_name || sender.handle} re: ${post.title}`
-    : `[Burnham Club] Message from ${sender.full_name || sender.handle}`;
-
-  // Respect sender's privacy: private senders only share name, handle, and reply-to email
-  const headerLine =
-    sender.is_public && sender.company_role
-      ? `${sender.full_name || sender.handle} (${sender.handle}, ${sender.company_role}):`
-      : `${sender.full_name || sender.handle} (${sender.handle}):`;
-
-  const lines = [
-    headerLine,
-    "",
-    note,
-    "",
-    "---",
-    post ? `Post: ${appUrl}/post/${post.id}` : "",
-    `Profile: ${appUrl}/u/${sender.handle}`,
-    sender.is_public && sender.signal_handle
-      ? `Signal: ${sender.signal_handle}`
-      : "",
-    `Email: ${sender.email}`,
-  ].filter(Boolean);
-
-  return sendEmail({
-    to: recipientEmail,
-    replyTo: sender.email,
-    subject,
-    text: lines.join("\n"),
-  });
 }
