@@ -29,7 +29,7 @@ export default async function PostDetailPage({
 
   const [authorView, comments] = await Promise.all([
     findMemberViewByHandle(post.author_handle),
-    listCommentsForPost(post.id),
+    listCommentsForPost(post.id, member.id),
   ]);
 
   const isOwn = post.author_id === member.id;

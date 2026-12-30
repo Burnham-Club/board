@@ -138,6 +138,8 @@ export interface PostComment {
   parent_id: string | null;
   body: string;
   created_at: string;
+  points: number;
+  viewer_upvoted: boolean;
 }
 
 export interface AuthorComment {

@@ -36,7 +36,6 @@ a:hover {
 
 .hn-wrap {
   width: 85%;
-  max-width: 1120px;
   min-height: calc(100vh - 16px);
   margin: 8px auto;
   background: var(--paper);
@@ -284,48 +283,108 @@ a:hover {
 }
 
 .post-body {
-  margin: 10px 0 12px 22px;
+  margin: 10px 0 12px 24px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 9.5pt;
-  line-height: 1.5;
+  font-size: 9pt;
+  line-height: 1.45;
   color: #1a1a1a;
 }
 
 .post-indent {
-  margin-left: 22px;
+  margin-left: 24px;
+}
+
+.comment-textarea {
+  width: 560px;
+  max-width: 100%;
 }
 
 .comment-tree {
-  margin-top: 16px;
+  margin-top: 30px;
 }
 
 .comment-item {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.comment-grid {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 6px;
+  align-items: start;
+}
+
+.comment-vote-col {
+  text-align: center;
+  padding-top: 1px;
+}
+
+.comment-vote-btn {
+  font-size: 8pt;
+}
+
+.comment-content {
+  min-width: 0;
 }
 
 .comment-meta {
   font-size: 8pt;
   color: var(--muted);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .comment-meta a {
   color: var(--muted);
 }
 
+.comment-meta-btn,
+.comment-toggle-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.comment-meta-btn:hover,
+.comment-toggle-btn:hover {
+  text-decoration: underline;
+}
+
 .comment-body {
-  font-size: 9.5pt;
+  font-size: 9pt;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.45;
+  color: #000000;
+}
+
+.comment-reply-row {
+  margin-top: 5px;
+  font-size: 8pt;
+}
+
+.comment-reply-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: #000000;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .comment-children {
-  margin-left: 26px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
-  margin-top: 8px;
+  margin-left: 40px;
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .comment-children {
+    margin-left: 20px;
+  }
 }
 
 /* Directory table */

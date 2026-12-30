@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildCommentTree,
+  countCommentSubtree,
+} from "../src/lib/comments.ts";
+import {
   formatDisplayUrl,
   normalizeXHandle,
 } from "../src/lib/format.ts";
@@ -336,4 +340,79 @@ test("generateShortPostId produces uniform 7-char Crockford Base32 IDs", () => {
     seen.add(id);
   }
   assert.equal(seen.size, 100);
+});
+
+test("buildCommentTree sorts siblings by upvotes desc then chronological and counts subtrees", () => {
+  const tree = buildCommentTree([
+    {
+      id: "c1",
+      post_id: "p1",
+      author_id: "u1",
+      author_handle: "alice",
+      parent_id: null,
+      body: "First root (1 pt)",
+      created_at: "2026-12-30T10:00:00.000Z",
+      points: 1,
+      viewer_upvoted: false,
+    },
+    {
+      id: "c2",
+      post_id: "p1",
+      author_id: "u2",
+      author_handle: "bob",
+      parent_id: null,
+      body: "Second root (3 pts)",
+      created_at: "2026-12-30T10:05:00.000Z",
+      points: 3,
+      viewer_upvoted: true,
+    },
+    {
+      id: "c3",
+      post_id: "p1",
+      author_id: "u3",
+      author_handle: "carol",
+      parent_id: "c2",
+      body: "First reply (1 pt)",
+      created_at: "2026-12-30T10:06:00.000Z",
+      points: 1,
+      viewer_upvoted: false,
+    },
+    {
+      id: "c4",
+      post_id: "p1",
+      author_id: "u1",
+      author_handle: "alice",
+      parent_id: "c2",
+      body: "Second reply (2 pts)",
+      created_at: "2026-12-30T10:07:00.000Z",
+      points: 2,
+      viewer_upvoted: false,
+    },
+    {
+      id: "c5",
+      post_id: "p1",
+      author_id: "u2",
+      author_handle: "bob",
+      parent_id: "c4",
+      body: "Nested grandchild",
+      created_at: "2026-12-30T10:08:00.000Z",
+      points: 1,
+      viewer_upvoted: false,
+    },
+  ]);
+
+  // c2 (3 pts) floats above c1 (1 pt)
+  assert.deepEqual(
+    tree.map((n) => n.id),
+    ["c2", "c1"]
+  );
+  // Under c2, c4 (2 pts) floats above c3 (1 pt)
+  assert.deepEqual(
+    tree[0].children.map((n) => n.id),
+    ["c4", "c3"]
+  );
+  // Subtree counts for HN "[+N more]"
+  assert.equal(countCommentSubtree(tree[0]), 4);
+  assert.equal(countCommentSubtree(tree[0].children[0]), 2);
+  assert.equal(countCommentSubtree(tree[1]), 1);
 });

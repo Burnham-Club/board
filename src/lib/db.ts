@@ -431,6 +431,11 @@ export async function deleteOwnPost(
     db()
       .prepare("UPDATE intros SET post_id = NULL WHERE post_id = ?")
       .bind(postId),
+    db()
+      .prepare(
+        "DELETE FROM comment_upvotes WHERE comment_id IN (SELECT id FROM comments WHERE post_id = ?)"
+      )
+      .bind(postId),
     db().prepare("DELETE FROM upvotes WHERE post_id = ?").bind(postId),
     db().prepare("DELETE FROM comments WHERE post_id = ?").bind(postId),
     db()
@@ -506,17 +511,21 @@ export async function toggleUpvote(
 // ============================================================================
 
 export async function listCommentsForPost(
-  postId: string
+  postId: string,
+  viewerId: string
 ): Promise<PostComment[]> {
   const { results } = await db()
     .prepare(
-      `SELECT c.id, c.post_id, c.author_id, m.handle AS author_handle, c.parent_id, c.body, c.created_at
+      `SELECT
+         c.id, c.post_id, c.author_id, m.handle AS author_handle, c.parent_id, c.body, c.created_at,
+         (SELECT COUNT(*) FROM comment_upvotes cu WHERE cu.comment_id = c.id) AS points,
+         EXISTS (SELECT 1 FROM comment_upvotes cu WHERE cu.comment_id = c.id AND cu.member_id = ?) AS viewer_upvoted
        FROM comments c
        JOIN members m ON m.id = c.author_id
        WHERE c.post_id = ?
        ORDER BY c.created_at ASC`
     )
-    .bind(postId)
+    .bind(viewerId, postId)
     .all();
 
   return results.map((r) => ({
@@ -527,6 +536,8 @@ export async function listCommentsForPost(
     parent_id: r.parent_id ? String(r.parent_id) : null,
     body: String(r.body),
     created_at: String(r.created_at),
+    points: Number(r.points ?? 0),
+    viewer_upvoted: Boolean(r.viewer_upvoted),
   }));
 }
 
@@ -562,19 +573,74 @@ export async function createComment(input: {
   parentId: string | null;
   body: string;
 }): Promise<void> {
-  await db()
-    .prepare(
-      "INSERT INTO comments (id, post_id, author_id, parent_id, body, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-    )
-    .bind(
-      crypto.randomUUID(),
-      input.postId,
-      input.authorId,
-      input.parentId,
-      input.body,
-      new Date().toISOString()
-    )
-    .run();
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await db().batch([
+    db()
+      .prepare(
+        "INSERT INTO comments (id, post_id, author_id, parent_id, body, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+      )
+      .bind(id, input.postId, input.authorId, input.parentId, input.body, now),
+    db()
+      .prepare(
+        "INSERT OR IGNORE INTO comment_upvotes (comment_id, member_id, created_at) VALUES (?, ?, ?)"
+      )
+      .bind(id, input.authorId, now),
+  ]);
+}
+
+export async function toggleCommentUpvote(
+  commentId: string,
+  memberId: string
+): Promise<{ upvoted: boolean; postId: string | null; locked?: boolean }> {
+  const comment = await db()
+    .prepare("SELECT author_id, post_id FROM comments WHERE id = ?")
+    .bind(commentId)
+    .first<{ author_id: string; post_id: string }>();
+
+  if (!comment) {
+    return { upvoted: false, postId: null };
+  }
+
+  const isAuthor = comment.author_id === memberId;
+  let upvoted: boolean;
+
+  if (isAuthor) {
+    await db()
+      .prepare(
+        "INSERT OR IGNORE INTO comment_upvotes (comment_id, member_id, created_at) VALUES (?, ?, ?)"
+      )
+      .bind(commentId, memberId, new Date().toISOString())
+      .run();
+    upvoted = true;
+  } else {
+    const existing = await db()
+      .prepare(
+        "SELECT comment_id FROM comment_upvotes WHERE comment_id = ? AND member_id = ?"
+      )
+      .bind(commentId, memberId)
+      .first();
+
+    if (existing) {
+      await db()
+        .prepare(
+          "DELETE FROM comment_upvotes WHERE comment_id = ? AND member_id = ?"
+        )
+        .bind(commentId, memberId)
+        .run();
+      upvoted = false;
+    } else {
+      await db()
+        .prepare(
+          "INSERT OR IGNORE INTO comment_upvotes (comment_id, member_id, created_at) VALUES (?, ?, ?)"
+        )
+        .bind(commentId, memberId, new Date().toISOString())
+        .run();
+      upvoted = true;
+    }
+  }
+
+  return { upvoted, postId: comment.post_id, locked: isAuthor };
 }
 
 export async function deleteOwnComment(
@@ -595,6 +661,9 @@ export async function deleteOwnComment(
     db()
       .prepare("UPDATE comments SET parent_id = ? WHERE parent_id = ?")
       .bind(existing.parent_id, existing.id),
+    db()
+      .prepare("DELETE FROM comment_upvotes WHERE comment_id = ?")
+      .bind(existing.id),
     db()
       .prepare("DELETE FROM comments WHERE id = ? AND author_id = ?")
       .bind(existing.id, authorId),
