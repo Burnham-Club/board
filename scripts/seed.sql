@@ -8,16 +8,6 @@ INSERT OR IGNORE INTO members (
   is_public, onboarded, created_at, updated_at
 ) VALUES
   (
-    '11111111-1111-4111-8111-111111111201', 'mock_elena@example.com', 'mock_elena',
-    'scrypt$16384$8$1$000102030405060708090a0b0c0d0e0f$000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f',
-    'founder', 'mock_Elena Novak', 'Founder, Lakefront Risk Data', '@mock_elena',
-    'https://example.com/lakefront-risk', 'mock_elena',
-    'Turning municipal inspection and violation records into building-level interior condition reports for commercial property insurers.',
-    'Python/PostGIS data pipelines, commercial property underwriting sales, municipal open-data wrangling.',
-    'Technical co-founder / founding CTO (Python, Postgres/PostGIS, AWS) and intros to regional property carriers.',
-    1, 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-120 hours'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-120 hours')
-  ),
-  (
     '11111111-1111-4111-8111-111111111202', 'mock_marcus@example.com', 'mock_marcus',
     'scrypt$16384$8$1$000102030405060708090a0b0c0d0e0f$000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f',
     'founder', 'mock_Marcus Reid', 'Founder, South Loop Aero', '@mock_marcus',
@@ -190,14 +180,6 @@ Immediate focus is using zero-knowledge proofs so trading systems can prove veri
     strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-39 hours')
   ),
   (
-    '22222222-2222-4222-8222-222222222312', '11111111-1111-4111-8111-111111111201', 'mission',
-    'Paid 2-week sprint ($5k): build a municipal permit & code-violation ingestion parser for Cook County', '',
-    'Need a clean, deterministic Python ingestion pipeline that normalizes heterogeneous Cook County and City of Chicago building inspection exports into PostGIS-ready parcel records with entity resolution tests.
-
-Fixed $5,000 scope for 2 weeks, remote or Loop coffee-shop working sessions. Potential to expand into ongoing work or founding engineering role if we click.',
-    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-44 hours')
-  ),
-  (
     '22222222-2222-4222-8222-222222222313', '11111111-1111-4111-8111-111111111203', 'job',
     'Founding Applied-AI Engineers & Content/GTM Lead — Chicago enterprise workflow agents (Hybrid)', '',
     'Posting here before touching LinkedIn so we do not get flooded by 2,000 automated bot applications. We build workflow agents for enterprise G&A teams and have strong inbound demand from Midwest customers.
@@ -291,18 +273,16 @@ INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES
   ('22222222-2222-4222-8222-222222222302', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-3 hours')),
   ('22222222-2222-4222-8222-222222222302', '11111111-1111-4111-8111-111111111203', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 hours')),
   ('22222222-2222-4222-8222-222222222302', '11111111-1111-4111-8111-111111111210', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-2 hours')),
-  -- Post 303 (7 pts)
+  -- Post 303 (6 pts)
   ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111210', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-6 hours')),
-  ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-5 hours')),
   ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111202', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-5 hours')),
   ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111203', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-5 hours')),
   ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111205', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-4 hours')),
   ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111206', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-4 hours')),
   ('22222222-2222-4222-8222-222222222303', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-3 hours')),
-  -- Post 304 (5 pts)
+  -- Post 304 (4 pts)
   ('22222222-2222-4222-8222-222222222304', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-9 hours')),
   ('22222222-2222-4222-8222-222222222304', '11111111-1111-4111-8111-111111111204', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-8 hours')),
-  ('22222222-2222-4222-8222-222222222304', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-8 hours')),
   ('22222222-2222-4222-8222-222222222304', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 hours')),
   ('22222222-2222-4222-8222-222222222304', '11111111-1111-4111-8111-111111111210', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-6 hours')),
   -- Post 305 (4 pts)
@@ -310,9 +290,8 @@ INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES
   ('22222222-2222-4222-8222-222222222305', '11111111-1111-4111-8111-111111111207', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-12 hours')),
   ('22222222-2222-4222-8222-222222222305', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-11 hours')),
   ('22222222-2222-4222-8222-222222222305', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-10 hours')),
-  -- Post 306 (5 pts)
+  -- Post 306 (4 pts)
   ('22222222-2222-4222-8222-222222222306', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-16 hours')),
-  ('22222222-2222-4222-8222-222222222306', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-15 hours')),
   ('22222222-2222-4222-8222-222222222306', '11111111-1111-4111-8111-111111111202', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-14 hours')),
   ('22222222-2222-4222-8222-222222222306', '11111111-1111-4111-8111-111111111206', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-14 hours')),
   ('22222222-2222-4222-8222-222222222306', '11111111-1111-4111-8111-111111111210', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-13 hours')),
@@ -321,9 +300,8 @@ INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES
   ('22222222-2222-4222-8222-222222222307', '11111111-1111-4111-8111-111111111205', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-19 hours')),
   ('22222222-2222-4222-8222-222222222307', '11111111-1111-4111-8111-111111111206', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-18 hours')),
   ('22222222-2222-4222-8222-222222222307', '11111111-1111-4111-8111-111111111207', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-18 hours')),
-  -- Post 308 (4 pts)
+  -- Post 308 (3 pts)
   ('22222222-2222-4222-8222-222222222308', '11111111-1111-4111-8111-111111111210', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-24 hours')),
-  ('22222222-2222-4222-8222-222222222308', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-23 hours')),
   ('22222222-2222-4222-8222-222222222308', '11111111-1111-4111-8111-111111111203', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-22 hours')),
   ('22222222-2222-4222-8222-222222222308', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-22 hours')),
   -- Post 309 (3 pts)
@@ -338,18 +316,13 @@ INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES
   ('22222222-2222-4222-8222-222222222311', '11111111-1111-4111-8111-111111111205', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-39 hours')),
   ('22222222-2222-4222-8222-222222222311', '11111111-1111-4111-8111-111111111203', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-38 hours')),
   ('22222222-2222-4222-8222-222222222311', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-37 hours')),
-  -- Post 312 (3 pts)
-  ('22222222-2222-4222-8222-222222222312', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-44 hours')),
-  ('22222222-2222-4222-8222-222222222312', '11111111-1111-4111-8111-111111111205', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-43 hours')),
-  ('22222222-2222-4222-8222-222222222312', '11111111-1111-4111-8111-111111111207', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-42 hours')),
   -- Post 313 (2 pts)
   ('22222222-2222-4222-8222-222222222313', '11111111-1111-4111-8111-111111111203', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-51 hours')),
   ('22222222-2222-4222-8222-222222222313', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-50 hours')),
   -- Post 314 (2 pts)
   ('22222222-2222-4222-8222-222222222314', '11111111-1111-4111-8111-111111111209', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-58 hours')),
   ('22222222-2222-4222-8222-222222222314', '11111111-1111-4111-8111-111111111206', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-57 hours')),
-  -- Post 315 (4 pts)
+  -- Post 315 (3 pts)
   ('22222222-2222-4222-8222-222222222315', '11111111-1111-4111-8111-111111111202', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-66 hours')),
   ('22222222-2222-4222-8222-222222222315', '11111111-1111-4111-8111-111111111208', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-65 hours')),
-  ('22222222-2222-4222-8222-222222222315', '11111111-1111-4111-8111-111111111204', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-64 hours')),
-  ('22222222-2222-4222-8222-222222222315', '11111111-1111-4111-8111-111111111201', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-63 hours'));
+  ('22222222-2222-4222-8222-222222222315', '11111111-1111-4111-8111-111111111204', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-64 hours'));
