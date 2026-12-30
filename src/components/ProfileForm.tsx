@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { updateProfileAction } from "@/app/actions";
+import { logoutAction, updateProfileAction } from "@/app/actions";
 import { normalizeXHandle, timeAgo } from "@/lib/format";
 import { buildProfilePrompt, parseProfilePaste } from "@/lib/profile-parser";
 import {
@@ -417,6 +417,14 @@ export function ProfileForm({
                   disabled={pending}
                 >
                   {pending ? "saving..." : "update"}
+                </button>
+                <button
+                  type="submit"
+                  className="btn"
+                  formAction={logoutAction}
+                  formNoValidate
+                >
+                  logout
                 </button>
                 {showSkip && !complete && (
                   <Link href="/" className="muted">

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { logoutAction } from "@/app/actions";
 import type { OwnProfile } from "@/lib/types";
 import { TopNav } from "./TopNav";
 import { FooterActions } from "./FooterActions";
@@ -32,15 +31,7 @@ export function Shell({ member, pageLabel, children }: ShellProps) {
 
         <div className="hn-header-right">
           {member ? (
-            <>
-              <Link href={`/u/${member.handle}`}>{member.handle}</Link>
-              <span className="hn-sep">|</span>
-              <form action={logoutAction}>
-                <button type="submit" className="link-btn">
-                  logout
-                </button>
-              </form>
-            </>
+            <Link href={`/u/${member.handle}`}>{member.handle}</Link>
           ) : (
             <Link href="/login">login</Link>
           )}

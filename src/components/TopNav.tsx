@@ -59,7 +59,7 @@ export function TopNav({ pageLabel }: { pageLabel?: string }) {
         value={activeTag || "all"}
         onChange={handleCategoryChange}
       >
-        <option value="all">all categories</option>
+        <option value="all">all</option>
         {POST_TAGS.map((t) => (
           <option key={t.id} value={t.id}>
             {t.navLabel}
