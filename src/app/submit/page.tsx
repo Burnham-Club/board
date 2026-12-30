@@ -13,8 +13,8 @@ export default async function SubmitPage({
 }) {
   const member = await requireMember();
   const sp = await searchParams;
-  const defaultTag: PostTag =
-    sp.tag && isValidPostTag(sp.tag) ? sp.tag : "building";
+  const defaultTag: PostTag | "" =
+    sp.tag && isValidPostTag(sp.tag) ? sp.tag : "";
 
   return (
     <Shell member={member} pageLabel="submit">

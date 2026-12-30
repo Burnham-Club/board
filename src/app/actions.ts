@@ -337,6 +337,7 @@ export async function createPostAction(
   const url = str(formData, "url");
   const body = str(formData, "body");
 
+  if (!tag) return { error: "Please select a category." };
   if (!isValidPostTag(tag)) return { error: "Invalid category." };
   if (title.length < 5 || title.length > 180) {
     return { error: "Title must be 5-180 characters." };

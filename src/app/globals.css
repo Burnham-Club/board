@@ -286,7 +286,7 @@ a:hover {
 .post-body {
   margin: 10px 0 12px 22px;
   white-space: pre-wrap;
-  max-width: 720px;
+  overflow-wrap: anywhere;
   font-size: 9.5pt;
   line-height: 1.5;
   color: #1a1a1a;
@@ -317,7 +317,7 @@ a:hover {
 .comment-body {
   font-size: 9.5pt;
   white-space: pre-wrap;
-  max-width: 720px;
+  overflow-wrap: anywhere;
   line-height: 1.45;
 }
 

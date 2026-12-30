@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { createPostAction } from "@/app/actions";
 import { POST_TAGS, type PostTag } from "@/lib/types";
 
 interface SubmitFormProps {
-  defaultTag?: PostTag;
+  defaultTag?: PostTag | "";
   profileComplete: boolean;
 }
 
 export function SubmitForm({
-  defaultTag = "building",
+  defaultTag = "",
   profileComplete,
 }: SubmitFormProps) {
   const [state, formAction, pending] = useActionState(createPostAction, null);
-  const [tag, setTag] = useState<PostTag>(defaultTag);
+  const [tag, setTag] = useState<string>(defaultTag);
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [body, setBody] = useState("");
+  const [clientError, setClientError] = useState<string | null>(null);
+  const tagSelectRef = useRef<HTMLSelectElement>(null);
 
   if (!profileComplete) {
     return (
@@ -31,11 +33,23 @@ export function SubmitForm({
     );
   }
 
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    if (!tag) {
+      e.preventDefault();
+      setClientError("Please select a category.");
+      tagSelectRef.current?.focus();
+      return;
+    }
+    setClientError(null);
+  }
+
+  const errorMessage = clientError || state?.error;
+
   return (
     <div className="narrow">
-      {state?.error && <div className="notice-err">{state.error}</div>}
+      {errorMessage && <div className="notice-err">{errorMessage}</div>}
 
-      <form action={formAction}>
+      <form action={formAction} onSubmit={handleSubmit}>
         <table className="profile-table">
           <tbody>
             <tr>
@@ -44,12 +58,17 @@ export function SubmitForm({
               </td>
               <td>
                 <select
+                  ref={tagSelectRef}
                   id="submit-tag"
                   name="tag"
                   value={tag}
-                  onChange={(e) => setTag(e.target.value as PostTag)}
+                  onChange={(e) => {
+                    setTag(e.target.value);
+                    if (e.target.value) setClientError(null);
+                  }}
                   className="hn-input-sm"
                 >
+                  <option value="">-- select --</option>
                   {POST_TAGS.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.label}
