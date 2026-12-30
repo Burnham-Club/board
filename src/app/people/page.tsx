@@ -41,6 +41,19 @@ export default async function PeoplePage() {
                       signal: <code>{m.signal_handle}</code>
                     </div>
                   )}
+                  {m.x_handle && (
+                    <div className="small-meta" style={{ marginTop: 2 }}>
+                      x:{" "}
+                      <a
+                        href={`https://x.com/${m.x_handle.replace(/^@/, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="accent-link"
+                      >
+                        <code>@{m.x_handle.replace(/^@/, "")}</code>
+                      </a>
+                    </div>
+                  )}
                 </td>
                 <td>{m.building || "—"}</td>
                 <td>{m.capabilities || "—"}</td>

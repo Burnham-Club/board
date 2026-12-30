@@ -8,9 +8,22 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "routes": [
+    { "pattern": "burnhamclub.org", "custom_domain": true },
+    { "pattern": "www.burnhamclub.org", "custom_domain": true },
+    { "pattern": "news.burnhamclub.org", "custom_domain": true }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
   "vars": {
-    "APP_URL": "https://board.burnham-club.workers.dev",
-    "EMAIL_FROM": ""
+    "APP_URL": "https://news.burnhamclub.org",
+    "EMAIL_FROM": "Burnham Club <board@burnhamclub.org>",
+    "CF_WEB_ANALYTICS_TOKEN": ""
   },
   "d1_databases": [
     {
@@ -22,7 +35,7 @@
   ]
   // Optional: Cloudflare Email Sending binding (in beta on Workers Free & Paid;
   // Free sends to verified destination addresses only, Paid sends to any address).
-  // Uncomment after onboarding your domain in Cloudflare Email Service:
+  // Uncomment after onboarding burnhamclub.org in Cloudflare Email Service:
   // "send_email": [
   //   {
   //     "name": "SEND_EMAIL"

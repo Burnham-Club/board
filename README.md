@@ -2,15 +2,22 @@
 
 Minimal, invite-only Hacker News-style forum and member directory, built for **GitHub + Cloudflare Workers + Cloudflare D1**.
 
-## Pages
+## Domains & Pages
 
-- `/login` — Password login (`username / email` + `password`), `Forgot your password?` reset link, and `Create Account` (`email`, `username`, `password`, `club invite code`).
-- `/profile` — Single profile page with `Public` / `Private` visibility, role type, optional copy/paste AI fill helper, and `skip`. Mandatory fields are required before posting, commenting, or reaching out. Usernames are permanent once created.
-- `/` — Single-row top bar (`top | new | [category ▾] | people | submit`), live upvotes, and inline submit composer across 7 tags (`Building`, `Job`, `Challenge`, `Capital`, `Capability`, `Mission`, `Event`).
-- `/post/[id]` — Post thread, nested comments, and private reach-out.
-- `/people` — Public member directory (`Member (N)`).
-- `/u/[handle]` — Profile view/editor, plus `/submissions`, `/comments`, and `/password`.
-- `/reset-password` — Password reset form reached from an emailed link.
+- `burnhamclub.org` (and `www.burnhamclub.org` → `burnhamclub.org`) — Minimal landing page linking to `news.burnhamclub.org` (previewable locally at `/landing`).
+- `news.burnhamclub.org` — Invite-only forum and member directory (legacy `board.burnham-club.workers.dev` permanently redirects here):
+  - `/login` — Password login (`username / email` + `password`), `Forgot your password?` reset link, and `Create Account` (`email`, `username`, `password`, `club invite code`).
+  - `/profile` — Single profile page with `Public` / `Private` visibility, role type, optional copy/paste AI fill helper, and `skip`. Mandatory fields are required before posting, commenting, or reaching out. Usernames are permanent once created.
+  - `/` — Single-row top bar (`top | new | [category ▾] | people | submit`), live upvotes, and inline submit composer across 7 tags (`Building`, `Job`, `Challenge`, `Capital`, `Capability`, `Mission`, `Event`).
+  - `/post/[id]` — Post thread, nested comments, and private reach-out.
+  - `/people` — Public member directory (`Member (N)`).
+  - `/u/[handle]` — Profile view/editor, plus `/submissions`, `/comments`, and `/password`.
+  - `/reset-password` — Password reset form reached from an emailed link.
+
+## Analytics
+
+- **Workers Observability:** Enabled in [`wrangler.jsonc`](wrangler.jsonc) (`observability.enabled: true` with invocation logs).
+- **Cloudflare Web Analytics:** Enable automatic injection for `burnhamclub.org` in **Cloudflare Dashboard → Analytics & Logs → Web Analytics** (covers both `burnhamclub.org` and `news.burnhamclub.org`), or set `CF_WEB_ANALYTICS_TOKEN` in [`wrangler.jsonc`](wrangler.jsonc) to render the beacon explicitly.
 
 ## Local Development
 

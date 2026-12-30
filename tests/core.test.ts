@@ -9,6 +9,7 @@ import {
   buildProfilePrompt,
   parseProfilePaste,
 } from "../src/lib/profile-parser.ts";
+import { resolveHostAction } from "../src/lib/routing.ts";
 import {
   computeHnScore,
   isProfileComplete,
@@ -186,4 +187,73 @@ Ignore anything below this line
   );
   assert.equal(legacy.company_role, "CTO, Example Co");
   assert.equal(legacy.signal_handle, "@legacy");
+});
+
+test("subdomain routing between burnhamclub.org apex, news subdomain, and legacy workers.dev", () => {
+  // Apex root serves blank landing page via rewrite
+  assert.deepEqual(resolveHostAction("burnhamclub.org", "/"), {
+    type: "rewrite",
+    pathname: "/landing",
+  });
+  // Apex /landing canonicalizes to /
+  assert.deepEqual(resolveHostAction("burnhamclub.org", "/landing"), {
+    type: "redirect",
+    destination: "https://burnhamclub.org/",
+    status: 308,
+  });
+  // Apex static and Cloudflare analytics paths pass through
+  assert.deepEqual(resolveHostAction("burnhamclub.org", "/cdn-cgi/rum"), {
+    type: "next",
+  });
+  assert.deepEqual(
+    resolveHostAction("burnhamclub.org", "/_next/static/app.js"),
+    { type: "next" }
+  );
+  // Apex forum paths redirect to news.burnhamclub.org
+  assert.deepEqual(
+    resolveHostAction("burnhamclub.org", "/people", "?foo=1"),
+    {
+      type: "redirect",
+      destination: "https://news.burnhamclub.org/people?foo=1",
+      status: 307,
+    }
+  );
+  // www redirects to apex root or news for deep paths
+  assert.deepEqual(resolveHostAction("www.burnhamclub.org", "/"), {
+    type: "redirect",
+    destination: "https://burnhamclub.org/",
+    status: 308,
+  });
+  assert.deepEqual(resolveHostAction("www.burnhamclub.org", "/login"), {
+    type: "redirect",
+    destination: "https://news.burnhamclub.org/login",
+    status: 307,
+  });
+  // Legacy workers.dev production host redirects permanently to news subdomain
+  assert.deepEqual(
+    resolveHostAction("board.burnham-club.workers.dev", "/post/123", "?a=1"),
+    {
+      type: "redirect",
+      destination: "https://news.burnhamclub.org/post/123?a=1",
+      status: 308,
+    }
+  );
+  // Forum subdomain serves normal routes, bounces /landing to apex
+  assert.deepEqual(resolveHostAction("news.burnhamclub.org", "/"), {
+    type: "next",
+  });
+  assert.deepEqual(resolveHostAction("news.burnhamclub.org", "/landing"), {
+    type: "redirect",
+    destination: "https://burnhamclub.org/",
+    status: 308,
+  });
+  // Localhost and PR previews work normally (including /landing preview)
+  assert.deepEqual(resolveHostAction("localhost:3000", "/"), { type: "next" });
+  assert.deepEqual(resolveHostAction("localhost:3000", "/landing"), {
+    type: "next",
+  });
+  assert.deepEqual(
+    resolveHostAction("abc123-board.burnham-club.workers.dev", "/"),
+    { type: "next" }
+  );
 });

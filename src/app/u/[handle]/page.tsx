@@ -142,12 +142,12 @@ export default async function UserProfilePage({
                 <td className="profile-label">x:</td>
                 <td>
                   <a
-                    href={`https://x.com/${memberView.x_handle}`}
+                    href={`https://x.com/${memberView.x_handle.replace(/^@/, "")}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="accent-link"
                   >
-                    @{memberView.x_handle}
+                    @{memberView.x_handle.replace(/^@/, "")}
                   </a>
                 </td>
               </tr>

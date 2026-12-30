@@ -539,3 +539,12 @@ textarea.mono {
 .narrow {
   max-width: 740px;
 }
+
+.landing-blank {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 10pt;
+}
