@@ -21,7 +21,11 @@ import {
   toOwnProfile,
   verifySessionToken,
 } from "../src/lib/session.ts";
-import type { MemberAuth } from "../src/lib/types.ts";
+import {
+  isValidPostTag,
+  POST_TAGS,
+  type MemberAuth,
+} from "../src/lib/types.ts";
 
 test("scrypt password hashing uses self-describing format and verifies cleanly", async () => {
   const hash = await hashPassword("correct-horse-battery");
@@ -256,4 +260,16 @@ test("subdomain routing between burnhamclub.org apex, news subdomain, and legacy
     resolveHostAction("abc123-board.burnham-club.workers.dev", "/"),
     { type: "next" }
   );
+});
+
+test("post categories include news and question and exclude retired categories", () => {
+  assert.deepEqual(
+    POST_TAGS.map((t) => t.id),
+    ["building", "news", "question", "job", "capital", "event"]
+  );
+  assert.equal(isValidPostTag("news"), true);
+  assert.equal(isValidPostTag("question"), true);
+  assert.equal(isValidPostTag("challenge"), false);
+  assert.equal(isValidPostTag("capability"), false);
+  assert.equal(isValidPostTag("mission"), false);
 });

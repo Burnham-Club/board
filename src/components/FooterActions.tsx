@@ -24,7 +24,7 @@ export function FooterActions() {
             anything in comments you wouldn&apos;t say face to face.
           </p>
           <p style={{ margin: 0 }}>
-            Post concrete builds, roles, challenges, capabilities, or questions.
+            Post concrete builds, news, questions, jobs, capital, or events.
             Keep invite codes within the group.
           </p>
         </div>

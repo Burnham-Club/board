@@ -1,10 +1,9 @@
 export const POST_TAGS = [
   { id: "building", label: "Building", navLabel: "building" },
+  { id: "news", label: "News", navLabel: "news" },
+  { id: "question", label: "Question", navLabel: "questions" },
   { id: "job", label: "Job", navLabel: "jobs" },
-  { id: "challenge", label: "Challenge", navLabel: "challenges" },
   { id: "capital", label: "Capital", navLabel: "capital" },
-  { id: "capability", label: "Capability", navLabel: "capabilities" },
-  { id: "mission", label: "Mission", navLabel: "missions" },
   { id: "event", label: "Event", navLabel: "events" },
 ] as const;
 

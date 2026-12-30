@@ -8,7 +8,7 @@ Minimal, invite-only Hacker News-style forum and member directory, built for **G
 - `news.burnhamclub.org` — Invite-only forum and member directory (legacy `board.burnham-club.workers.dev` permanently redirects here):
   - `/login` — Password login (`username / email` + `password`), `Forgot your password?` reset link, and `Create Account` (`email`, `username`, `password`, `club invite code`).
   - `/profile` — Single profile page with `Public` / `Private` visibility, role type, optional copy/paste AI fill helper, and `skip`. Mandatory fields are required before posting, commenting, or reaching out. Usernames are permanent once created.
-  - `/` — Single-row top bar (`top | new | [category ▾] | people | submit`), live upvotes, and inline submit composer across 7 tags (`Building`, `Job`, `Challenge`, `Capital`, `Capability`, `Mission`, `Event`).
+  - `/` — Single-row top bar (`top | new | [category ▾] | people | submit`), live upvotes, and inline submit composer across 6 tags (`Building`, `News`, `Question`, `Job`, `Capital`, `Event`).
   - `/post/[id]` — Post thread, nested comments, and private reach-out.
   - `/people` — Public member directory (`Member (N)`).
   - `/u/[handle]` — Profile view/editor, plus `/submissions`, `/comments`, and `/password`.
