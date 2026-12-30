@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  formatDisplayUrl,
+  normalizeXHandle,
+} from "../src/lib/format.ts";
+import {
   hashPassword,
   passwordFingerprint,
   verifyPassword,
@@ -22,8 +26,11 @@ import {
   verifySessionToken,
 } from "../src/lib/session.ts";
 import {
+  getMemberTypeLabel,
   isValidPostTag,
+  parseMemberTypes,
   POST_TAGS,
+  serializeMemberTypes,
   type MemberAuth,
 } from "../src/lib/types.ts";
 
@@ -272,4 +279,43 @@ test("post categories include news and question and exclude retired categories",
   assert.equal(isValidPostTag("challenge"), false);
   assert.equal(isValidPostTag("capability"), false);
   assert.equal(isValidPostTag("mission"), false);
+});
+
+test("multi-select member types (up to 2) and X/website display normalization", () => {
+  assert.deepEqual(parseMemberTypes("founder"), ["founder"]);
+  assert.deepEqual(parseMemberTypes("founder,investor"), [
+    "founder",
+    "investor",
+  ]);
+  assert.deepEqual(parseMemberTypes("Founder and Investor"), [
+    "founder",
+    "investor",
+  ]);
+  // Capped at 2
+  assert.deepEqual(parseMemberTypes("Founder, Builder, Investor"), [
+    "founder",
+    "builder",
+  ]);
+  assert.equal(serializeMemberTypes(["Founder", "Investor", "Builder"]), "founder,investor");
+  assert.equal(getMemberTypeLabel("founder,investor"), "Founder / Investor");
+
+  const multiPrompt = buildProfilePrompt("founder,investor");
+  assert.match(multiPrompt, /Founder \/ Investor/);
+  assert.match(multiPrompt, /Choose up to 2:/);
+
+  const parsedMulti = parseProfilePaste(
+    "Type: Founder / Investor\nX: https://x.com/philgomes"
+  );
+  assert.equal(parsedMulti.member_type, "founder,investor");
+  assert.equal(parsedMulti.x_handle, "philgomes");
+
+  assert.equal(normalizeXHandle("@Lupraccan"), "Lupraccan");
+  assert.equal(normalizeXHandle("https://x.com/philgomes"), "philgomes");
+  assert.equal(normalizeXHandle("@https://x.com/philgomes"), "philgomes");
+  assert.equal(normalizeXHandle("https://twitter.com/alice?s=20"), "alice");
+  assert.equal(formatDisplayUrl("https://www.citylogical.com/"), "citylogical.com");
+  assert.equal(
+    formatDisplayUrl("https://citylogical.com/cofounder/"),
+    "citylogical.com/cofounder"
+  );
 });

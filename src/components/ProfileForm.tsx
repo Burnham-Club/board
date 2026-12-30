@@ -3,9 +3,16 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { updateProfileAction } from "@/app/actions";
-import { timeAgo } from "@/lib/format";
+import { normalizeXHandle, timeAgo } from "@/lib/format";
 import { buildProfilePrompt, parseProfilePaste } from "@/lib/profile-parser";
-import { MEMBER_TYPES, type OwnProfile } from "@/lib/types";
+import {
+  MAX_MEMBER_TYPES,
+  MEMBER_TYPES,
+  parseMemberTypes,
+  serializeMemberTypes,
+  type MemberType,
+  type OwnProfile,
+} from "@/lib/types";
 import { isProfileComplete, PROFILE_LIMITS } from "@/lib/validation";
 
 interface ProfileFormProps {
@@ -28,22 +35,38 @@ export function ProfileForm({
 
   const [isPublic, setIsPublic] = useState(profile.is_public);
   const [fullName, setFullName] = useState(profile.full_name);
-  const [memberType, setMemberType] = useState(profile.member_type);
+  const [memberTypes, setMemberTypes] = useState<MemberType[]>(() =>
+    parseMemberTypes(profile.member_type)
+  );
   const [companyRole, setCompanyRole] = useState(profile.company_role);
   const [building, setBuilding] = useState(profile.building);
   const [capabilities, setCapabilities] = useState(profile.capabilities);
   const [needs, setNeeds] = useState(profile.needs);
   const [signalHandle, setSignalHandle] = useState(profile.signal_handle);
   const [websiteUrl, setWebsiteUrl] = useState(profile.website_url);
-  const [xHandle, setXHandle] = useState(profile.x_handle);
+  const [xHandle, setXHandle] = useState(() =>
+    normalizeXHandle(profile.x_handle)
+  );
 
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [showPaste, setShowPaste] = useState(false);
   const [pasteText, setPasteText] = useState("");
 
+  const serializedMemberTypes = serializeMemberTypes(memberTypes);
+
+  function toggleMemberType(id: MemberType) {
+    setMemberTypes((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= MAX_MEMBER_TYPES) return prev;
+      return [...prev, id];
+    });
+  }
+
   async function handleCopyPrompt() {
     try {
-      await navigator.clipboard.writeText(buildProfilePrompt(memberType));
+      await navigator.clipboard.writeText(
+        buildProfilePrompt(serializedMemberTypes)
+      );
       setCopiedPrompt(true);
       setShowPaste(true);
       setTimeout(() => setCopiedPrompt(false), 2000);
@@ -55,7 +78,9 @@ export function ProfileForm({
   function handleApplyPaste() {
     const parsed = parseProfilePaste(pasteText);
     if (parsed.full_name) setFullName(parsed.full_name);
-    if (parsed.member_type) setMemberType(parsed.member_type);
+    if (parsed.member_type) {
+      setMemberTypes(parseMemberTypes(parsed.member_type));
+    }
     if (parsed.company_role) setCompanyRole(parsed.company_role);
     if (parsed.building) setBuilding(parsed.building);
     if (parsed.capabilities) setCapabilities(parsed.capabilities);
@@ -123,7 +148,7 @@ export function ProfileForm({
                   readOnly
                   rows={2}
                   className="mono hn-input-lg prompt-preview"
-                  value={buildProfilePrompt(memberType)}
+                  value={buildProfilePrompt(serializedMemberTypes)}
                   onFocus={(e) => e.currentTarget.select()}
                 />
                 <div className="action-row">
@@ -202,25 +227,34 @@ export function ProfileForm({
             </tr>
 
             <tr>
-              <td className="profile-label">
-                <label htmlFor="member_type">type{req}:</label>
-              </td>
+              <td className="profile-label">type{req}:</td>
               <td>
-                <select
-                  id="member_type"
-                  name="member_type"
-                  required={isPublic}
-                  className="hn-input-sm"
-                  value={memberType}
-                  onChange={(e) => setMemberType(e.target.value)}
-                >
-                  <option value="">-- select --</option>
-                  {MEMBER_TYPES.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="type-checkbox-group">
+                  {MEMBER_TYPES.map((t) => {
+                    const checked = memberTypes.includes(t.id);
+                    const disabled =
+                      !checked && memberTypes.length >= MAX_MEMBER_TYPES;
+                    return (
+                      <label
+                        key={t.id}
+                        className={`type-checkbox-item${disabled ? " disabled" : ""}`}
+                      >
+                        <input
+                          type="checkbox"
+                          name="member_type"
+                          value={t.id}
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => toggleMemberType(t.id)}
+                        />
+                        <span>{t.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div className="form-hint" style={{ marginTop: 3 }}>
+                  choose up to {MAX_MEMBER_TYPES}
+                </div>
               </td>
             </tr>
 

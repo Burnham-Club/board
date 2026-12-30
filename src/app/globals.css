@@ -548,3 +548,24 @@ textarea.mono {
   padding: 24px;
   font-size: 10pt;
 }
+
+.type-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  max-width: 480px;
+  padding-top: 2px;
+}
+
+.type-checkbox-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.type-checkbox-item.disabled {
+  color: var(--muted);
+  cursor: default;
+}

@@ -1,15 +1,20 @@
-import { isValidMemberType, MEMBER_TYPES, type MemberType } from "./types.ts";
+import { normalizeXHandle } from "./format.ts";
+import {
+  getMemberTypeLabel,
+  parseMemberTypes,
+  serializeMemberTypes,
+} from "./types.ts";
 import { PROFILE_LIMITS } from "./validation.ts";
 
 export function buildProfilePrompt(memberType?: string): string {
   const label =
-    MEMBER_TYPES.find((t) => t.id === memberType)?.label ||
+    (memberType ? getMemberTypeLabel(memberType) : "") ||
     "Founder / Builder / Investor / Corporate / Operator";
 
   return `Draft a concise profile for me for a Chicago founders & builders board (${label}). Output inside a plain code block using these exact labels:
 
 Name:
-Type: [Founder, Builder, Investor, Corporate, Operator, or Other]
+Type: [Choose up to 2: Founder, Builder, Investor, Corporate, Operator, or Other]
 Role / Company:
 Building:
 Can Help With:
@@ -21,7 +26,7 @@ X:`;
 
 export interface ParsedProfileFields {
   full_name?: string;
-  member_type?: MemberType;
+  member_type?: string;
   company_role?: string;
   building?: string;
   capabilities?: string;
@@ -96,10 +101,13 @@ export function parseProfilePaste(raw: string): ParsedProfileFields {
         const val = clean.slice(colonIdx + 1).trim();
         if (val && !/^\[.*\]$/.test(val)) {
           if (mapped === "member_type") {
-            const lower = val.toLowerCase();
-            if (isValidMemberType(lower)) out.member_type = lower;
+            const types = parseMemberTypes(val);
+            if (types.length > 0) {
+              out.member_type = serializeMemberTypes(types);
+            }
           } else if (mapped === "x_handle") {
-            out.x_handle = val.replace(/^@/, "").slice(0, PROFILE_LIMITS.x_handle);
+            const cleanX = normalizeXHandle(val).slice(0, PROFILE_LIMITS.x_handle);
+            if (cleanX) out.x_handle = cleanX;
           } else {
             out[mapped] = val.slice(0, PROFILE_LIMITS[mapped]);
           }

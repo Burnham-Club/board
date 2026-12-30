@@ -33,3 +33,25 @@ export function isSafeHttpUrl(url: string): boolean {
     return false;
   }
 }
+
+export function formatDisplayUrl(url: string): string {
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+    const path =
+      parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+  }
+}
+
+export function normalizeXHandle(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const stripped = trimmed
+    .replace(/^@?https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//i, "")
+    .replace(/^(?:www\.)?(?:x\.com|twitter\.com)\//i, "");
+  return stripped.replace(/^@+/, "").split(/[/?#\s]/)[0] ?? "";
+}

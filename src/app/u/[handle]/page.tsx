@@ -6,7 +6,12 @@ import {
   listCommentsByAuthor,
   listPosts,
 } from "@/lib/db";
-import { timeAgo } from "@/lib/format";
+import {
+  formatDisplayUrl,
+  isSafeHttpUrl,
+  normalizeXHandle,
+  timeAgo,
+} from "@/lib/format";
 import { getMemberTypeLabel } from "@/lib/types";
 import { isProfileComplete } from "@/lib/validation";
 import { Shell } from "@/components/Shell";
@@ -95,6 +100,12 @@ export default async function UserProfilePage({
     ["needs", memberView.needs],
   ].filter(([, val]) => Boolean(val)) as [string, string][];
 
+  const safeWebsite =
+    memberView.website_url && isSafeHttpUrl(memberView.website_url)
+      ? memberView.website_url
+      : "";
+  const cleanX = normalizeXHandle(memberView.x_handle);
+
   return (
     <Shell member={viewer}>
       <div className="narrow">
@@ -114,17 +125,17 @@ export default async function UserProfilePage({
                 <td>{value}</td>
               </tr>
             ))}
-            {memberView.website_url && (
+            {safeWebsite && (
               <tr>
                 <td className="profile-label">website:</td>
                 <td>
                   <a
-                    href={memberView.website_url}
+                    href={safeWebsite}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="accent-link"
                   >
-                    {memberView.website_url}
+                    {formatDisplayUrl(safeWebsite)}
                   </a>
                 </td>
               </tr>
@@ -137,17 +148,17 @@ export default async function UserProfilePage({
                 </td>
               </tr>
             )}
-            {memberView.x_handle && (
+            {cleanX && (
               <tr>
                 <td className="profile-label">x:</td>
                 <td>
                   <a
-                    href={`https://x.com/${memberView.x_handle.replace(/^@/, "")}`}
+                    href={`https://x.com/${cleanX}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="accent-link"
                   >
-                    @{memberView.x_handle.replace(/^@/, "")}
+                    @{cleanX}
                   </a>
                 </td>
               </tr>

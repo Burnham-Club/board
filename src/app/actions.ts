@@ -28,13 +28,17 @@ import {
   UserFacingError,
 } from "@/lib/db";
 import { sendPasswordResetEmail, sendReachOutEmail } from "@/lib/email";
-import { isSafeHttpUrl } from "@/lib/format";
+import { isSafeHttpUrl, normalizeXHandle } from "@/lib/format";
 import {
   DUMMY_PASSWORD_HASH,
   hashPassword,
   verifyPassword,
 } from "@/lib/password";
-import { isValidMemberType, isValidPostTag } from "@/lib/types";
+import {
+  isValidMemberType,
+  isValidPostTag,
+  MAX_MEMBER_TYPES,
+} from "@/lib/types";
 import {
   isProfileComplete,
   isValidUsername,
@@ -249,24 +253,40 @@ export async function updateProfileAction(
   const isPublic = str(formData, "visibility") !== "private";
   const nextUrl = sanitizeNextPath(str(formData, "next"));
 
+  const rawMemberTypes = formData
+    .getAll("member_type")
+    .flatMap((v) => (typeof v === "string" ? v.split(",") : []))
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  for (const t of rawMemberTypes) {
+    if (!isValidMemberType(t)) {
+      return { error: "Invalid role type." };
+    }
+  }
+  const uniqueMemberTypes = Array.from(new Set(rawMemberTypes));
+  if (uniqueMemberTypes.length > MAX_MEMBER_TYPES) {
+    return { error: `Choose up to ${MAX_MEMBER_TYPES} role types.` };
+  }
+
   const patch = {
     is_public: isPublic,
     full_name: str(formData, "full_name").slice(0, PROFILE_LIMITS.full_name),
-    member_type: str(formData, "member_type").slice(0, 40),
+    member_type: uniqueMemberTypes.join(","),
     company_role: str(formData, "company_role").slice(0, PROFILE_LIMITS.company_role),
     building: str(formData, "building").slice(0, PROFILE_LIMITS.building),
     capabilities: str(formData, "capabilities").slice(0, PROFILE_LIMITS.capabilities),
     needs: str(formData, "needs").slice(0, PROFILE_LIMITS.needs),
     signal_handle: str(formData, "signal_handle").slice(0, PROFILE_LIMITS.signal_handle),
     website_url: str(formData, "website_url").slice(0, PROFILE_LIMITS.website_url),
-    x_handle: str(formData, "x_handle").replace(/^@/, "").slice(0, PROFILE_LIMITS.x_handle),
+    x_handle: normalizeXHandle(str(formData, "x_handle")).slice(
+      0,
+      PROFILE_LIMITS.x_handle
+    ),
   };
 
   if (!patch.full_name) {
     return { error: "Name is required." };
-  }
-  if (patch.member_type && !isValidMemberType(patch.member_type)) {
-    return { error: "Invalid role type." };
   }
   if (patch.is_public) {
     for (const field of PUBLIC_REQUIRED_FIELDS) {

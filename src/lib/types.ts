@@ -26,14 +26,43 @@ export const MEMBER_TYPES = [
   { id: "other", label: "Other" },
 ] as const;
 
+export const MAX_MEMBER_TYPES = 2;
+
 export type MemberType = (typeof MEMBER_TYPES)[number]["id"];
 
 export function isValidMemberType(value: string): value is MemberType {
   return MEMBER_TYPES.some((t) => t.id === value);
 }
 
+export function parseMemberTypes(value: string): MemberType[] {
+  if (!value) return [];
+  const seen = new Set<MemberType>();
+  for (const part of value.split(/[,/&+]|(?:\band\b)/i)) {
+    const clean = part.trim().toLowerCase();
+    if (isValidMemberType(clean) && !seen.has(clean)) {
+      seen.add(clean);
+      if (seen.size >= MAX_MEMBER_TYPES) break;
+    }
+  }
+  return Array.from(seen);
+}
+
+export function serializeMemberTypes(types: readonly string[]): string {
+  const seen = new Set<MemberType>();
+  for (const t of types) {
+    const clean = t.trim().toLowerCase();
+    if (isValidMemberType(clean) && !seen.has(clean)) {
+      seen.add(clean);
+      if (seen.size >= MAX_MEMBER_TYPES) break;
+    }
+  }
+  return Array.from(seen).join(",");
+}
+
 export function getMemberTypeLabel(value: string): string {
-  return MEMBER_TYPES.find((t) => t.id === value)?.label ?? "";
+  return parseMemberTypes(value)
+    .map((id) => MEMBER_TYPES.find((t) => t.id === id)?.label ?? id)
+    .join(" / ");
 }
 
 /** Own editable profile — never contains password_hash. */
