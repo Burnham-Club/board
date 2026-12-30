@@ -5,6 +5,7 @@ import { useState } from "react";
 import { extractHostname, timeAgo } from "@/lib/format";
 import { getTagLabel, type FeedPost } from "@/lib/types";
 import { UpvoteButton } from "./UpvoteButton";
+import { DeletePostControl } from "./DeletePostControl";
 
 interface FeedListProps {
   posts: FeedPost[];
@@ -68,7 +69,9 @@ export function FeedList({ posts, viewerId }: FeedListProps) {
                     ? "discuss"
                     : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
                 </Link>
-                {!isOwn && (
+                {isOwn ? (
+                  <DeletePostControl postId={post.id} />
+                ) : (
                   <>
                     {" "}
                     |{" "}

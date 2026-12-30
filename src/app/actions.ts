@@ -19,6 +19,7 @@ import {
   createPost,
   createResetToken,
   deleteOwnComment,
+  deleteOwnPost,
   findMemberAuthByEmail,
   findMemberAuthById,
   findMemberAuthByIdentifier,
@@ -354,6 +355,26 @@ export async function createPostAction(
   }
 
   revalidatePath("/");
+  redirect("/");
+}
+
+export async function deletePostAction(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+
+  const postId = str(formData, "postId");
+  if (!postId) return { error: "Missing post." };
+
+  const deleted = await deleteOwnPost(postId, member.id);
+  if (!deleted) return { error: "Could not delete post." };
+
+  revalidatePath("/");
+  revalidatePath(`/post/${postId}`);
+  revalidatePath(`/u/${member.handle}`);
+  revalidatePath(`/u/${member.handle}/submissions`);
   redirect("/");
 }
 

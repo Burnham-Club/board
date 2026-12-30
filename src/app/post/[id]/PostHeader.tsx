@@ -5,6 +5,7 @@ import { useState } from "react";
 import { extractHostname, timeAgo } from "@/lib/format";
 import { getTagLabel, type FeedPost } from "@/lib/types";
 import { UpvoteButton } from "@/components/UpvoteButton";
+import { DeletePostControl } from "@/components/DeletePostControl";
 
 interface PostHeaderProps {
   post: FeedPost;
@@ -45,6 +46,7 @@ export function PostHeader({ post, isOwn, commentCount }: PostHeaderProps) {
           <Link href={`/u/${post.author_handle}`}>{post.author_handle}</Link>{" "}
           {timeAgo(post.created_at)} | {commentCount} comment
           {commentCount === 1 ? "" : "s"}
+          {isOwn && <DeletePostControl postId={post.id} />}
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { getBindings } from "./cloudflare";
+import { generateShortPostId } from "./id";
 import type {
   AuthorComment,
   FeedPost,
@@ -383,21 +384,61 @@ export async function createPost(input: {
   url: string;
   body: string;
 }): Promise<string> {
-  const id = crypto.randomUUID();
   const now = new Date().toISOString();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const id = generateShortPostId();
+    try {
+      await db().batch([
+        db()
+          .prepare(
+            "INSERT INTO posts (id, author_id, tag, title, url, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+          )
+          .bind(
+            id,
+            input.authorId,
+            input.tag,
+            input.title,
+            input.url,
+            input.body,
+            now
+          ),
+        db()
+          .prepare(
+            "INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES (?, ?, ?)"
+          )
+          .bind(id, input.authorId, now),
+      ]);
+      return id;
+    } catch (err) {
+      if (attempt === 2) throw err;
+    }
+  }
+  throw new Error("Could not generate unique post ID.");
+}
+
+export async function deleteOwnPost(
+  postId: string,
+  authorId: string
+): Promise<boolean> {
+  const existing = await db()
+    .prepare("SELECT id FROM posts WHERE id = ? AND author_id = ?")
+    .bind(postId, authorId)
+    .first<{ id: string }>();
+
+  if (!existing) return false;
+
   await db().batch([
     db()
-      .prepare(
-        "INSERT INTO posts (id, author_id, tag, title, url, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      )
-      .bind(id, input.authorId, input.tag, input.title, input.url, input.body, now),
+      .prepare("UPDATE intros SET post_id = NULL WHERE post_id = ?")
+      .bind(postId),
+    db().prepare("DELETE FROM upvotes WHERE post_id = ?").bind(postId),
+    db().prepare("DELETE FROM comments WHERE post_id = ?").bind(postId),
     db()
-      .prepare(
-        "INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES (?, ?, ?)"
-      )
-      .bind(id, input.authorId, now),
+      .prepare("DELETE FROM posts WHERE id = ? AND author_id = ?")
+      .bind(postId, authorId),
   ]);
-  return id;
+
+  return true;
 }
 
 export async function toggleUpvote(

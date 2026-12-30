@@ -4,6 +4,7 @@ import {
   formatDisplayUrl,
   normalizeXHandle,
 } from "../src/lib/format.ts";
+import { generateShortPostId } from "../src/lib/id.ts";
 import {
   hashPassword,
   passwordFingerprint,
@@ -136,6 +137,11 @@ test("sanitizeNextPath blocks open redirects including backslash tricks", () => 
   assert.equal(sanitizeNextPath("compose"), "/submit");
   assert.equal(sanitizeNextPath("/?compose=1"), "/submit");
   assert.equal(sanitizeNextPath("/people"), "/people");
+  assert.equal(sanitizeNextPath("/post/7k4m2p9"), "/post/7k4m2p9");
+  assert.equal(
+    sanitizeNextPath("/post/7k4m2p9?reachout=1"),
+    "/post/7k4m2p9?reachout=1"
+  );
   assert.equal(sanitizeNextPath("/post/22222222-2222-4222-8222-222222222201"), "/post/22222222-2222-4222-8222-222222222201");
   assert.equal(sanitizeNextPath("/u/maya_chi"), "/u/maya_chi");
 
@@ -320,4 +326,14 @@ test("multi-select member types (up to 2) and X/website display normalization", 
     formatDisplayUrl("https://citylogical.com/cofounder/"),
     "citylogical.com/cofounder"
   );
+});
+
+test("generateShortPostId produces uniform 7-char Crockford Base32 IDs", () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 100; i++) {
+    const id = generateShortPostId();
+    assert.match(id, /^[0-9a-hjkmnp-tv-z]{7}$/);
+    seen.add(id);
+  }
+  assert.equal(seen.size, 100);
 });
