@@ -13,23 +13,18 @@ export function TopNav({ pageLabel }: { pageLabel?: string }) {
   const activeTag = pathname === "/" && isValidPostTag(rawTag) ? rawTag : "";
   const sort =
     pathname === "/" && searchParams.get("sort") === "new" ? "new" : "top";
-  const composeOpen = pathname === "/" && searchParams.get("compose") === "1";
 
-  const isFeed = pathname === "/" && !composeOpen;
+  const isFeed = pathname === "/";
   const isTopActive = isFeed && sort === "top";
   const isNewActive = isFeed && sort === "new";
   const isPeopleActive =
     !pageLabel && (pathname === "/people" || pathname.startsWith("/u/"));
+  const isSubmitActive = pathname === "/submit";
 
-  function buildFeedHref(opts: {
-    tag?: string;
-    sort?: "top" | "new";
-    compose?: boolean;
-  }) {
+  function buildFeedHref(opts: { tag?: string; sort?: "top" | "new" }) {
     const params = new URLSearchParams();
     if (opts.tag) params.set("tag", opts.tag);
     if (opts.sort === "new") params.set("sort", "new");
-    if (opts.compose) params.set("compose", "1");
     const qs = params.toString();
     return qs ? `/?${qs}` : "/";
   }
@@ -39,6 +34,8 @@ export function TopNav({ pageLabel }: { pageLabel?: string }) {
     const nextTag = val === "all" ? "" : val;
     router.push(buildFeedHref({ tag: nextTag, sort }));
   }
+
+  const submitHref = activeTag ? `/submit?tag=${activeTag}` : "/submit";
 
   return (
     <nav className="hn-nav" aria-label="Main navigation">
@@ -74,17 +71,10 @@ export function TopNav({ pageLabel }: { pageLabel?: string }) {
         people
       </Link>
       <span className="hn-sep">|</span>
-      <Link
-        href={buildFeedHref({
-          tag: activeTag,
-          sort,
-          compose: !composeOpen,
-        })}
-        className={composeOpen ? "active" : ""}
-      >
+      <Link href={submitHref} className={isSubmitActive ? "active" : ""}>
         submit
       </Link>
-      {pageLabel && (
+      {pageLabel && !isSubmitActive && (
         <>
           <span className="hn-sep">|</span>
           <span className="hn-nav-label">{pageLabel}</span>

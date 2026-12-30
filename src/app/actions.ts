@@ -18,6 +18,7 @@ import {
   createMemberWithPassword,
   createPost,
   createResetToken,
+  deleteOwnComment,
   findMemberAuthByEmail,
   findMemberAuthById,
   findMemberAuthByIdentifier,
@@ -383,6 +384,34 @@ export async function createCommentAction(
 
   revalidatePath(`/post/${postId}`);
   redirect(`/post/${postId}`);
+}
+
+export async function deleteCommentAction(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+
+  const commentId = str(formData, "commentId");
+  const fallbackPostId = str(formData, "postId");
+  if (!commentId) return { error: "Missing comment." };
+
+  const result = await deleteOwnComment(commentId, member.id);
+  if (!result.deleted) {
+    return { error: "Could not delete comment." };
+  }
+
+  const targetPostId = result.postId || fallbackPostId;
+  revalidatePath("/");
+  if (targetPostId) revalidatePath(`/post/${targetPostId}`);
+  revalidatePath(`/u/${member.handle}`);
+  revalidatePath(`/u/${member.handle}/comments`);
+
+  if (targetPostId) {
+    redirect(`/post/${targetPostId}`);
+  }
+  return { ok: "Comment deleted." };
 }
 
 export async function reachOutAction(

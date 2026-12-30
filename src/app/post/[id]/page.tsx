@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import {
@@ -6,13 +5,11 @@ import {
   getPostById,
   listCommentsForPost,
 } from "@/lib/db";
-import { extractHostname, timeAgo } from "@/lib/format";
-import { getTagLabel } from "@/lib/types";
 import { isProfileComplete } from "@/lib/validation";
 import { Shell } from "@/components/Shell";
-import { UpvoteButton } from "@/components/UpvoteButton";
 import { ReachOutBox } from "@/components/ReachOutBox";
 import { CommentSection } from "./CommentSection";
+import { PostHeader } from "./PostHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -35,41 +32,12 @@ export default async function PostDetailPage({
     listCommentsForPost(post.id),
   ]);
 
-  const host = extractHostname(post.url);
   const isOwn = post.author_id === member.id;
   const profileComplete = isProfileComplete(member);
 
   return (
     <Shell member={member}>
-      <div className="post-header-grid">
-        <UpvoteButton
-          postId={post.id}
-          initialPoints={post.points}
-          initialUpvoted={post.viewer_upvoted}
-        />
-        <div>
-          <div className="feed-title-line">
-            <Link href={`/?tag=${post.tag}`} className="tag-prefix">
-              [{getTagLabel(post.tag)}]
-            </Link>
-            {post.url ? (
-              <a href={post.url} target="_blank" rel="noopener noreferrer">
-                {post.title}
-              </a>
-            ) : (
-              <span>{post.title}</span>
-            )}
-            {host && <span className="feed-domain">({host})</span>}
-          </div>
-
-          <div className="feed-subtext">
-            {post.points} point{post.points === 1 ? "" : "s"} by{" "}
-            <Link href={`/u/${post.author_handle}`}>{post.author_handle}</Link>{" "}
-            {timeAgo(post.created_at)} | {comments.length} comment
-            {comments.length === 1 ? "" : "s"}
-          </div>
-        </div>
-      </div>
+      <PostHeader post={post} isOwn={isOwn} commentCount={comments.length} />
 
       {post.body && <div className="post-body">{post.body}</div>}
 
@@ -93,6 +61,7 @@ export default async function PostDetailPage({
 
       <CommentSection
         postId={post.id}
+        viewerId={member.id}
         comments={comments}
         profileComplete={profileComplete}
       />

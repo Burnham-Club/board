@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCurrentMember } from "@/lib/auth";
 import { toggleUpvote } from "@/lib/db";
@@ -13,5 +14,7 @@ export async function POST(
 
   const { id } = await context.params;
   const result = await toggleUpvote(id, member.id);
+  revalidatePath("/");
+  revalidatePath(`/post/${id}`);
   return NextResponse.json({ ok: true, ...result });
 }

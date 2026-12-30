@@ -403,20 +403,21 @@ export async function createPost(input: {
 export async function toggleUpvote(
   postId: string,
   memberId: string
-): Promise<{ upvoted: boolean; points: number }> {
-  const existing = await db()
-    .prepare("SELECT post_id FROM upvotes WHERE post_id = ? AND member_id = ?")
-    .bind(postId, memberId)
-    .first();
+): Promise<{ upvoted: boolean; points: number; locked?: boolean }> {
+  const post = await db()
+    .prepare("SELECT author_id FROM posts WHERE id = ?")
+    .bind(postId)
+    .first<{ author_id: string }>();
+
+  if (!post) {
+    return { upvoted: false, points: 0 };
+  }
 
   let upvoted: boolean;
-  if (existing) {
-    await db()
-      .prepare("DELETE FROM upvotes WHERE post_id = ? AND member_id = ?")
-      .bind(postId, memberId)
-      .run();
-    upvoted = false;
-  } else {
+  const isAuthor = post.author_id === memberId;
+
+  if (isAuthor) {
+    // Authors' posts always keep their initial upvote (minimum 1 point)
     await db()
       .prepare(
         "INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES (?, ?, ?)"
@@ -424,6 +425,27 @@ export async function toggleUpvote(
       .bind(postId, memberId, new Date().toISOString())
       .run();
     upvoted = true;
+  } else {
+    const existing = await db()
+      .prepare("SELECT post_id FROM upvotes WHERE post_id = ? AND member_id = ?")
+      .bind(postId, memberId)
+      .first();
+
+    if (existing) {
+      await db()
+        .prepare("DELETE FROM upvotes WHERE post_id = ? AND member_id = ?")
+        .bind(postId, memberId)
+        .run();
+      upvoted = false;
+    } else {
+      await db()
+        .prepare(
+          "INSERT OR IGNORE INTO upvotes (post_id, member_id, created_at) VALUES (?, ?, ?)"
+        )
+        .bind(postId, memberId, new Date().toISOString())
+        .run();
+      upvoted = true;
+    }
   }
 
   const countRow = await db()
@@ -431,7 +453,11 @@ export async function toggleUpvote(
     .bind(postId)
     .first<{ cnt: number }>();
 
-  return { upvoted, points: Number(countRow?.cnt ?? 0) };
+  return {
+    upvoted,
+    points: Number(countRow?.cnt ?? 0),
+    locked: isAuthor,
+  };
 }
 
 // ============================================================================
@@ -508,6 +534,32 @@ export async function createComment(input: {
       new Date().toISOString()
     )
     .run();
+}
+
+export async function deleteOwnComment(
+  commentId: string,
+  authorId: string
+): Promise<{ deleted: boolean; postId?: string }> {
+  const existing = await db()
+    .prepare(
+      "SELECT id, post_id, parent_id FROM comments WHERE id = ? AND author_id = ?"
+    )
+    .bind(commentId, authorId)
+    .first<{ id: string; post_id: string; parent_id: string | null }>();
+
+  if (!existing) return { deleted: false };
+
+  // Preserve any direct replies by promoting them to this comment's parent
+  await db().batch([
+    db()
+      .prepare("UPDATE comments SET parent_id = ? WHERE parent_id = ?")
+      .bind(existing.parent_id, existing.id),
+    db()
+      .prepare("DELETE FROM comments WHERE id = ? AND author_id = ?")
+      .bind(existing.id, authorId),
+  ]);
+
+  return { deleted: true, postId: existing.post_id };
 }
 
 // ============================================================================

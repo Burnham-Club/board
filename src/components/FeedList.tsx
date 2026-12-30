@@ -33,7 +33,8 @@ export function FeedList({ posts, viewerId }: FeedListProps) {
             <UpvoteButton
               postId={post.id}
               initialPoints={points}
-              initialUpvoted={post.viewer_upvoted}
+              initialUpvoted={isOwn ? true : post.viewer_upvoted}
+              isOwn={isOwn}
               onPointsChange={(next) =>
                 setPointOverrides((prev) => ({ ...prev, [post.id]: next }))
               }

@@ -54,9 +54,8 @@ export function isProfileComplete(
 export function sanitizeNextPath(raw: string | undefined | null): string {
   if (!raw) return "/";
   const s = raw.trim();
-  if (s === "/" || s === "/?compose=1" || s === "compose") {
-    return s === "compose" ? "/?compose=1" : s;
-  }
+  if (s === "/" || s === "/submit") return s;
+  if (s === "compose" || s === "/?compose=1") return "/submit";
   if (s === "/people") return s;
   if (/^\/post\/[a-f0-9-]{8,64}(\?reachout=1)?$/i.test(s)) return s;
   if (/^\/u\/[a-z0-9_-]{2,24}$/i.test(s)) return s;

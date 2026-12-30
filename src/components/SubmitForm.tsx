@@ -5,17 +5,15 @@ import { useActionState, useState } from "react";
 import { createPostAction } from "@/app/actions";
 import { POST_TAGS, type PostTag } from "@/lib/types";
 
-interface InlinePostBoxProps {
+interface SubmitFormProps {
   defaultTag?: PostTag;
   profileComplete: boolean;
-  closeHref?: string;
 }
 
-export function InlinePostBox({
+export function SubmitForm({
   defaultTag = "building",
   profileComplete,
-  closeHref = "/",
-}: InlinePostBoxProps) {
+}: SubmitFormProps) {
   const [state, formAction, pending] = useActionState(createPostAction, null);
   const [tag, setTag] = useState<PostTag>(defaultTag);
   const [title, setTitle] = useState("");
@@ -26,7 +24,7 @@ export function InlinePostBox({
     return (
       <div className="hn-banner">
         Complete your profile before posting.{" "}
-        <Link href="/profile?next=compose" className="accent-link">
+        <Link href="/profile?next=/submit" className="accent-link">
           <strong>edit profile</strong>
         </Link>
       </div>
@@ -34,7 +32,7 @@ export function InlinePostBox({
   }
 
   return (
-    <div className="inline-compose">
+    <div className="narrow">
       {state?.error && <div className="notice-err">{state.error}</div>}
 
       <form action={formAction}>
@@ -42,11 +40,11 @@ export function InlinePostBox({
           <tbody>
             <tr>
               <td className="profile-label">
-                <label htmlFor="inline-tag">category:</label>
+                <label htmlFor="submit-tag">category:</label>
               </td>
               <td>
                 <select
-                  id="inline-tag"
+                  id="submit-tag"
                   name="tag"
                   value={tag}
                   onChange={(e) => setTag(e.target.value as PostTag)}
@@ -62,11 +60,11 @@ export function InlinePostBox({
             </tr>
             <tr>
               <td className="profile-label">
-                <label htmlFor="inline-title">title:</label>
+                <label htmlFor="submit-title">title:</label>
               </td>
               <td>
                 <input
-                  id="inline-title"
+                  id="submit-title"
                   name="title"
                   type="text"
                   required
@@ -81,11 +79,11 @@ export function InlinePostBox({
             </tr>
             <tr>
               <td className="profile-label">
-                <label htmlFor="inline-url">url (optional):</label>
+                <label htmlFor="submit-url">url:</label>
               </td>
               <td>
                 <input
-                  id="inline-url"
+                  id="submit-url"
                   name="url"
                   type="url"
                   maxLength={400}
@@ -97,13 +95,13 @@ export function InlinePostBox({
             </tr>
             <tr>
               <td className="profile-label">
-                <label htmlFor="inline-body">text:</label>
+                <label htmlFor="submit-body">text:</label>
               </td>
               <td>
                 <textarea
-                  id="inline-body"
+                  id="submit-body"
                   name="body"
-                  rows={4}
+                  rows={6}
                   maxLength={5000}
                   className="hn-input-lg"
                   value={body}
@@ -121,14 +119,17 @@ export function InlinePostBox({
                 >
                   {pending ? "submitting..." : "submit"}
                 </button>
-                <Link href={closeHref} className="muted">
-                  cancel
-                </Link>
               </td>
             </tr>
           </tbody>
         </table>
       </form>
+
+      <p className="muted" style={{ marginTop: 14, maxWidth: 620 }}>
+        Leave url blank to submit a discussion post. If there is no url, text
+        will appear at the top of the thread. If there is a url, text is
+        optional.
+      </p>
     </div>
   );
 }

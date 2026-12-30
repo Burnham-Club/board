@@ -232,6 +232,16 @@ a:hover {
   color: var(--chi-blue-dark);
 }
 
+.vote-btn.own-post {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.delete-confirm {
+  color: var(--chi-red);
+  font-weight: 700;
+}
+
 .feed-title-line {
   font-size: 10pt;
   line-height: 1.35;
@@ -480,17 +490,12 @@ textarea.mono {
   max-width: 620px;
 }
 
-.inline-compose,
 .inline-box {
   background: #ffffff;
   border: 1px solid var(--border);
   padding: 10px 12px;
   margin-bottom: 14px;
   max-width: 640px;
-}
-
-.inline-compose {
-  border-top: 2px solid var(--chi-blue);
 }
 
 .form-hint {

@@ -132,7 +132,9 @@ test("public vs private profile completeness rules", () => {
 
 test("sanitizeNextPath blocks open redirects including backslash tricks", () => {
   assert.equal(sanitizeNextPath("/"), "/");
-  assert.equal(sanitizeNextPath("compose"), "/?compose=1");
+  assert.equal(sanitizeNextPath("/submit"), "/submit");
+  assert.equal(sanitizeNextPath("compose"), "/submit");
+  assert.equal(sanitizeNextPath("/?compose=1"), "/submit");
   assert.equal(sanitizeNextPath("/people"), "/people");
   assert.equal(sanitizeNextPath("/post/22222222-2222-4222-8222-222222222201"), "/post/22222222-2222-4222-8222-222222222201");
   assert.equal(sanitizeNextPath("/u/maya_chi"), "/u/maya_chi");

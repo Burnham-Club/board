@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { createCommentAction } from "@/app/actions";
+import { createCommentAction, deleteCommentAction } from "@/app/actions";
 import { timeAgo } from "@/lib/format";
 import type { PostComment } from "@/lib/types";
 
 interface CommentSectionProps {
   postId: string;
+  viewerId: string;
   comments: PostComment[];
   profileComplete: boolean;
 }
@@ -78,13 +79,21 @@ function ReplyForm({
 function CommentBranch({
   node,
   postId,
+  viewerId,
   profileComplete,
 }: {
   node: TreeNode;
   postId: string;
+  viewerId: string;
   profileComplete: boolean;
 }) {
   const [replyOpen, setReplyOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteCommentAction,
+    null
+  );
+  const isOwnComment = node.author_id === viewerId;
 
   return (
     <div className="comment-item">
@@ -100,7 +109,46 @@ function CommentBranch({
         >
           reply
         </button>
+        {isOwnComment && (
+          <>
+            {" | "}
+            {confirmDelete ? (
+              <form action={deleteAction} style={{ display: "inline" }}>
+                <input type="hidden" name="commentId" value={node.id} />
+                <input type="hidden" name="postId" value={postId} />
+                <button
+                  type="submit"
+                  className="subtext-action delete-confirm"
+                  disabled={deletePending}
+                >
+                  {deletePending ? "deleting..." : "confirm delete"}
+                </button>
+                {" / "}
+                <button
+                  type="button"
+                  className="subtext-action"
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  cancel
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="subtext-action"
+                onClick={() => setConfirmDelete(true)}
+              >
+                delete
+              </button>
+            )}
+          </>
+        )}
       </div>
+      {deleteState?.error && (
+        <div className="notice-err" style={{ marginTop: 4 }}>
+          {deleteState.error}
+        </div>
+      )}
       <div className="comment-body">{node.body}</div>
 
       {replyOpen &&
@@ -129,6 +177,7 @@ function CommentBranch({
               key={child.id}
               node={child}
               postId={postId}
+              viewerId={viewerId}
               profileComplete={profileComplete}
             />
           ))}
@@ -140,6 +189,7 @@ function CommentBranch({
 
 export function CommentSection({
   postId,
+  viewerId,
   comments,
   profileComplete,
 }: CommentSectionProps) {
@@ -191,6 +241,7 @@ export function CommentSection({
               key={node.id}
               node={node}
               postId={postId}
+              viewerId={viewerId}
               profileComplete={profileComplete}
             />
           ))}
