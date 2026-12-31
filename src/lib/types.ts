@@ -81,6 +81,7 @@ export interface OwnProfile {
   needs: string;
   is_public: boolean;
   onboarded: boolean;
+  is_admin: boolean;
   created_at: string;
 }
 
@@ -120,11 +121,13 @@ export interface FeedPost {
   id: string;
   author_id: string;
   author_handle: string;
+  author_is_admin: boolean;
   tag: PostTag;
   title: string;
   url: string;
   body: string;
   created_at: string;
+  is_pinned: boolean;
   points: number;
   comment_count: number;
   viewer_upvoted: boolean;
@@ -135,6 +138,7 @@ export interface PostComment {
   post_id: string;
   author_id: string;
   author_handle: string;
+  author_is_admin: boolean;
   parent_id: string | null;
   body: string;
   created_at: string;

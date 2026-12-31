@@ -26,7 +26,11 @@ export default async function UserSubmissionsPage({
 
   return (
     <Shell member={viewer} pageLabel={`${memberView.handle}'s submissions`}>
-      <FeedList posts={posts} viewerId={viewer.id} />
+      <FeedList
+        posts={posts}
+        viewerId={viewer.id}
+        isAdmin={viewer.is_admin}
+      />
     </Shell>
   );
 }

@@ -11,12 +11,12 @@ import type {
   PostTag,
   PublicMember,
 } from "./types";
-import { computeHnScore, isValidUsername, normalizeUsername } from "./validation";
+import { isValidUsername, normalizeUsername, sortFeedPosts } from "./validation";
 
 const MEMBER_AUTH_COLS = `
   id, email, handle, password_hash, member_type, full_name, company_role,
   signal_handle, website_url, x_handle, building, capabilities, needs,
-  is_public, onboarded, created_at
+  is_public, onboarded, is_admin, created_at
 `;
 
 const PUBLIC_MEMBER_COLS = `
@@ -26,7 +26,8 @@ const PUBLIC_MEMBER_COLS = `
 
 const POST_SELECT = `
   SELECT
-    p.id, p.author_id, m.handle AS author_handle, p.tag, p.title, p.url, p.body, p.created_at,
+    p.id, p.author_id, m.handle AS author_handle, m.is_admin AS author_is_admin,
+    p.tag, p.title, p.url, p.body, p.created_at, p.is_pinned,
     (SELECT COUNT(*) FROM upvotes u WHERE u.post_id = p.id) AS points,
     (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
     EXISTS (SELECT 1 FROM upvotes u WHERE u.post_id = p.id AND u.member_id = ?) AS viewer_upvoted
@@ -56,6 +57,7 @@ function mapMemberAuth(row: Record<string, unknown> | null): MemberAuth | null {
     needs: String(row.needs ?? ""),
     is_public: Boolean(row.is_public),
     onboarded: Boolean(row.onboarded),
+    is_admin: Boolean(row.is_admin),
     created_at: String(row.created_at),
   };
 }
@@ -83,11 +85,13 @@ function mapFeedPost(row: Record<string, unknown>): FeedPost {
     id: String(row.id),
     author_id: String(row.author_id),
     author_handle: String(row.author_handle),
+    author_is_admin: Boolean(row.author_is_admin),
     tag: String(row.tag) as PostTag,
     title: String(row.title),
     url: String(row.url ?? ""),
     body: String(row.body ?? ""),
     created_at: String(row.created_at),
+    is_pinned: Boolean(row.is_pinned),
     points: Number(row.points ?? 0),
     comment_count: Number(row.comment_count ?? 0),
     viewer_upvoted: Boolean(row.viewer_upvoted),
@@ -215,6 +219,7 @@ export async function createMemberWithPassword(input: {
     needs: "",
     is_public: true,
     onboarded: false,
+    is_admin: false,
     created_at: now,
   };
 }
@@ -351,19 +356,15 @@ export async function listPosts(params: {
   }
   binds.push(limit);
 
-  const sql = `${POST_SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY p.created_at DESC LIMIT ?`;
+  const pinFirst = !tag && !authorId;
+  const orderBy = pinFirst
+    ? "p.is_pinned DESC, p.created_at DESC"
+    : "p.created_at DESC";
+  const sql = `${POST_SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY ${orderBy} LIMIT ?`;
   const { results } = await db().prepare(sql).bind(...binds).all();
   const posts = results.map(mapFeedPost);
 
-  if (sort === "top") {
-    const nowMs = Date.now();
-    posts.sort(
-      (a, b) =>
-        computeHnScore(b.points, b.created_at, nowMs) -
-        computeHnScore(a.points, a.created_at, nowMs)
-    );
-  }
-  return posts;
+  return sortFeedPosts(posts, sort, pinFirst);
 }
 
 export async function getPostById(
@@ -416,16 +417,26 @@ export async function createPost(input: {
   throw new Error("Could not generate unique post ID.");
 }
 
-export async function deleteOwnPost(
+export async function deletePost(
   postId: string,
-  authorId: string
-): Promise<boolean> {
-  const existing = await db()
-    .prepare("SELECT id FROM posts WHERE id = ? AND author_id = ?")
-    .bind(postId, authorId)
-    .first<{ id: string }>();
+  memberId: string,
+  isAdmin: boolean
+): Promise<{ deleted: boolean; authorHandle?: string }> {
+  const existing = isAdmin
+    ? await db()
+        .prepare(
+          "SELECT p.id, m.handle AS author_handle FROM posts p JOIN members m ON m.id = p.author_id WHERE p.id = ?"
+        )
+        .bind(postId)
+        .first<{ id: string; author_handle: string }>()
+    : await db()
+        .prepare(
+          "SELECT p.id, m.handle AS author_handle FROM posts p JOIN members m ON m.id = p.author_id WHERE p.id = ? AND p.author_id = ?"
+        )
+        .bind(postId, memberId)
+        .first<{ id: string; author_handle: string }>();
 
-  if (!existing) return false;
+  if (!existing) return { deleted: false };
 
   await db().batch([
     db()
@@ -438,11 +449,38 @@ export async function deleteOwnPost(
       .bind(postId),
     db().prepare("DELETE FROM upvotes WHERE post_id = ?").bind(postId),
     db().prepare("DELETE FROM comments WHERE post_id = ?").bind(postId),
-    db()
-      .prepare("DELETE FROM posts WHERE id = ? AND author_id = ?")
-      .bind(postId, authorId),
+    isAdmin
+      ? db().prepare("DELETE FROM posts WHERE id = ?").bind(postId)
+      : db()
+          .prepare("DELETE FROM posts WHERE id = ? AND author_id = ?")
+          .bind(postId, memberId),
   ]);
 
+  return { deleted: true, authorHandle: existing.author_handle };
+}
+
+/** Pin one post to the top of the board (unpinning any prior pinned post) or unpin it. */
+export async function setPinnedPost(
+  postId: string,
+  pinned: boolean
+): Promise<boolean> {
+  const existing = await db()
+    .prepare("SELECT id FROM posts WHERE id = ?")
+    .bind(postId)
+    .first<{ id: string }>();
+  if (!existing) return false;
+
+  if (pinned) {
+    await db().batch([
+      db().prepare("UPDATE posts SET is_pinned = 0 WHERE is_pinned = 1"),
+      db().prepare("UPDATE posts SET is_pinned = 1 WHERE id = ?").bind(postId),
+    ]);
+  } else {
+    await db()
+      .prepare("UPDATE posts SET is_pinned = 0 WHERE id = ?")
+      .bind(postId)
+      .run();
+  }
   return true;
 }
 
@@ -517,7 +555,8 @@ export async function listCommentsForPost(
   const { results } = await db()
     .prepare(
       `SELECT
-         c.id, c.post_id, c.author_id, m.handle AS author_handle, c.parent_id, c.body, c.created_at,
+         c.id, c.post_id, c.author_id, m.handle AS author_handle, m.is_admin AS author_is_admin,
+         c.parent_id, c.body, c.created_at,
          (SELECT COUNT(*) FROM comment_upvotes cu WHERE cu.comment_id = c.id) AS points,
          EXISTS (SELECT 1 FROM comment_upvotes cu WHERE cu.comment_id = c.id AND cu.member_id = ?) AS viewer_upvoted
        FROM comments c
@@ -533,6 +572,7 @@ export async function listCommentsForPost(
     post_id: String(r.post_id),
     author_id: String(r.author_id),
     author_handle: String(r.author_handle),
+    author_is_admin: Boolean(r.author_is_admin),
     parent_id: r.parent_id ? String(r.parent_id) : null,
     body: String(r.body),
     created_at: String(r.created_at),
@@ -643,16 +683,34 @@ export async function toggleCommentUpvote(
   return { upvoted, postId: comment.post_id, locked: isAuthor };
 }
 
-export async function deleteOwnComment(
+export async function deleteComment(
   commentId: string,
-  authorId: string
-): Promise<{ deleted: boolean; postId?: string }> {
-  const existing = await db()
-    .prepare(
-      "SELECT id, post_id, parent_id FROM comments WHERE id = ? AND author_id = ?"
-    )
-    .bind(commentId, authorId)
-    .first<{ id: string; post_id: string; parent_id: string | null }>();
+  memberId: string,
+  isAdmin: boolean
+): Promise<{ deleted: boolean; postId?: string; authorHandle?: string }> {
+  const existing = isAdmin
+    ? await db()
+        .prepare(
+          "SELECT c.id, c.post_id, c.parent_id, m.handle AS author_handle FROM comments c JOIN members m ON m.id = c.author_id WHERE c.id = ?"
+        )
+        .bind(commentId)
+        .first<{
+          id: string;
+          post_id: string;
+          parent_id: string | null;
+          author_handle: string;
+        }>()
+    : await db()
+        .prepare(
+          "SELECT c.id, c.post_id, c.parent_id, m.handle AS author_handle FROM comments c JOIN members m ON m.id = c.author_id WHERE c.id = ? AND c.author_id = ?"
+        )
+        .bind(commentId, memberId)
+        .first<{
+          id: string;
+          post_id: string;
+          parent_id: string | null;
+          author_handle: string;
+        }>();
 
   if (!existing) return { deleted: false };
 
@@ -664,10 +722,16 @@ export async function deleteOwnComment(
     db()
       .prepare("DELETE FROM comment_upvotes WHERE comment_id = ?")
       .bind(existing.id),
-    db()
-      .prepare("DELETE FROM comments WHERE id = ? AND author_id = ?")
-      .bind(existing.id, authorId),
+    isAdmin
+      ? db().prepare("DELETE FROM comments WHERE id = ?").bind(existing.id)
+      : db()
+          .prepare("DELETE FROM comments WHERE id = ? AND author_id = ?")
+          .bind(existing.id, memberId),
   ]);
 
-  return { deleted: true, postId: existing.post_id };
+  return {
+    deleted: true,
+    postId: existing.post_id,
+    authorHandle: existing.author_handle,
+  };
 }

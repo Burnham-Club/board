@@ -26,7 +26,12 @@ export default async function HomePage({
 
   return (
     <Shell member={member}>
-      <FeedList posts={posts} viewerId={member.id} />
+      <FeedList
+        posts={posts}
+        viewerId={member.id}
+        isAdmin={member.is_admin}
+        showPinned={!tag}
+      />
     </Shell>
   );
 }

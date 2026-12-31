@@ -25,13 +25,19 @@ export default async function PostDetailPage({
 
   return (
     <Shell member={member}>
-      <PostHeader post={post} isOwn={isOwn} commentCount={comments.length} />
+      <PostHeader
+        post={post}
+        isOwn={isOwn}
+        isAdmin={member.is_admin}
+        commentCount={comments.length}
+      />
 
       {post.body && <div className="post-body">{post.body}</div>}
 
       <CommentSection
         postId={post.id}
         viewerId={member.id}
+        isAdmin={member.is_admin}
         comments={comments}
         profileComplete={profileComplete}
       />

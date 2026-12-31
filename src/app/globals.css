@@ -226,6 +226,21 @@ a:hover {
   align-items: baseline;
 }
 
+.feed-item-pinned {
+  padding-bottom: 9px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pinned-label {
+  color: var(--chi-blue-dark);
+  font-weight: 700;
+}
+
+.admin-handle {
+  font-weight: 700;
+}
+
 .feed-rank {
   text-align: right;
   color: var(--muted);

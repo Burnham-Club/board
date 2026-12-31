@@ -74,3 +74,28 @@ export function computeHnScore(
     : Math.max(0, (nowMs - createdMs) / 3_600_000);
   return Math.max(0, points) / Math.pow(ageHours + 2, 1.5);
 }
+
+/** Order feed posts by HN score or recency, keeping a pinned post first when enabled. */
+export function sortFeedPosts<
+  T extends { is_pinned: boolean; points: number; created_at: string },
+>(
+  posts: readonly T[],
+  sort: "top" | "new",
+  pinFirst: boolean,
+  nowMs = Date.now()
+): T[] {
+  const copy = [...posts];
+  copy.sort((a, b) => {
+    if (pinFirst && a.is_pinned !== b.is_pinned) {
+      return a.is_pinned ? -1 : 1;
+    }
+    if (sort === "top") {
+      const scoreDiff =
+        computeHnScore(b.points, b.created_at, nowMs) -
+        computeHnScore(a.points, a.created_at, nowMs);
+      if (scoreDiff !== 0) return scoreDiff;
+    }
+    return Date.parse(b.created_at) - Date.parse(a.created_at);
+  });
+  return copy;
+}

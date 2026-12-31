@@ -24,6 +24,7 @@ import {
   isProfileComplete,
   isValidUsername,
   sanitizeNextPath,
+  sortFeedPosts,
 } from "../src/lib/validation.ts";
 import {
   signSessionToken,
@@ -86,11 +87,13 @@ test("toOwnProfile strips password_hash completely", () => {
     needs: "Design",
     is_public: true,
     onboarded: true,
+    is_admin: false,
     created_at: "2026-12-29T00:00:00.000Z",
   };
   const own = toOwnProfile(auth);
   assert.equal("password_hash" in own, false);
   assert.equal(own.handle, "alice");
+  assert.equal(own.is_admin, false);
 });
 
 test("HN ranking favors higher points and decays with age", () => {
@@ -345,6 +348,7 @@ test("buildCommentTree sorts siblings by upvotes desc then chronological and cou
       post_id: "p1",
       author_id: "u1",
       author_handle: "alice",
+      author_is_admin: false,
       parent_id: null,
       body: "First root (1 pt)",
       created_at: "2026-12-30T10:00:00.000Z",
@@ -356,6 +360,7 @@ test("buildCommentTree sorts siblings by upvotes desc then chronological and cou
       post_id: "p1",
       author_id: "u2",
       author_handle: "bob",
+      author_is_admin: false,
       parent_id: null,
       body: "Second root (3 pts)",
       created_at: "2026-12-30T10:05:00.000Z",
@@ -367,6 +372,7 @@ test("buildCommentTree sorts siblings by upvotes desc then chronological and cou
       post_id: "p1",
       author_id: "u3",
       author_handle: "carol",
+      author_is_admin: false,
       parent_id: "c2",
       body: "First reply (1 pt)",
       created_at: "2026-12-30T10:06:00.000Z",
@@ -378,6 +384,7 @@ test("buildCommentTree sorts siblings by upvotes desc then chronological and cou
       post_id: "p1",
       author_id: "u1",
       author_handle: "alice",
+      author_is_admin: false,
       parent_id: "c2",
       body: "Second reply (2 pts)",
       created_at: "2026-12-30T10:07:00.000Z",
@@ -389,6 +396,7 @@ test("buildCommentTree sorts siblings by upvotes desc then chronological and cou
       post_id: "p1",
       author_id: "u2",
       author_handle: "bob",
+      author_is_admin: false,
       parent_id: "c4",
       body: "Nested grandchild",
       created_at: "2026-12-30T10:08:00.000Z",
@@ -411,4 +419,48 @@ test("buildCommentTree sorts siblings by upvotes desc then chronological and cou
   assert.equal(countCommentSubtree(tree[0]), 4);
   assert.equal(countCommentSubtree(tree[0].children[0]), 2);
   assert.equal(countCommentSubtree(tree[1]), 1);
+});
+
+test("sortFeedPosts keeps a pinned post first on the main board in top and new", () => {
+  const now = Date.parse("2026-12-30T20:00:00.000Z");
+  const posts = [
+    {
+      id: "old_pinned",
+      is_pinned: true,
+      points: 1,
+      created_at: "2026-12-25T12:00:00.000Z",
+    },
+    {
+      id: "hot_post",
+      is_pinned: false,
+      points: 15,
+      created_at: "2026-12-30T19:00:00.000Z",
+    },
+    {
+      id: "newest_post",
+      is_pinned: false,
+      points: 1,
+      created_at: "2026-12-30T19:50:00.000Z",
+    },
+  ];
+
+  // Main board: pinned stays first in both top and new
+  assert.deepEqual(
+    sortFeedPosts(posts, "top", true, now).map((p) => p.id),
+    ["old_pinned", "hot_post", "newest_post"]
+  );
+  assert.deepEqual(
+    sortFeedPosts(posts, "new", true, now).map((p) => p.id),
+    ["old_pinned", "newest_post", "hot_post"]
+  );
+
+  // Filtered views (tag / user submissions): pinFirst=false sorts normally
+  assert.deepEqual(
+    sortFeedPosts(posts, "top", false, now).map((p) => p.id),
+    ["hot_post", "newest_post", "old_pinned"]
+  );
+  assert.deepEqual(
+    sortFeedPosts(posts, "new", false, now).map((p) => p.id),
+    ["newest_post", "hot_post", "old_pinned"]
+  );
 });

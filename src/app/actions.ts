@@ -17,10 +17,11 @@ import {
   createMemberWithPassword,
   createPost,
   createResetToken,
-  deleteOwnComment,
-  deleteOwnPost,
+  deleteComment,
+  deletePost,
   findMemberAuthByEmail,
   findMemberAuthByIdentifier,
+  setPinnedPost,
   updateMemberPassword,
   updateOwnProfile,
   UserFacingError,
@@ -315,7 +316,7 @@ export async function updateProfileAction(
 }
 
 // ============================================================================
-// Posts, Comments, and Reach-Out Actions
+// Posts, Comments, and Admin Moderation Actions
 // ============================================================================
 
 export async function createPostAction(
@@ -365,14 +366,35 @@ export async function deletePostAction(
   const postId = str(formData, "postId");
   if (!postId) return { error: "Missing post." };
 
-  const deleted = await deleteOwnPost(postId, member.id);
-  if (!deleted) return { error: "Could not delete post." };
+  const result = await deletePost(postId, member.id, member.is_admin);
+  if (!result.deleted) return { error: "Could not delete post." };
 
   revalidatePath("/");
   revalidatePath(`/post/${postId}`);
-  revalidatePath(`/u/${member.handle}`);
-  revalidatePath(`/u/${member.handle}/submissions`);
+  const authorHandle = result.authorHandle || member.handle;
+  revalidatePath(`/u/${authorHandle}`);
+  revalidatePath(`/u/${authorHandle}/submissions`);
   redirect("/");
+}
+
+export async function togglePinPostAction(
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+  if (!member.is_admin) return { error: "Admin access required." };
+
+  const postId = str(formData, "postId");
+  const shouldPin = str(formData, "pin") === "1";
+  if (!postId) return { error: "Missing post." };
+
+  const ok = await setPinnedPost(postId, shouldPin);
+  if (!ok) return { error: "Post not found." };
+
+  revalidatePath("/");
+  revalidatePath(`/post/${postId}`);
+  return {};
 }
 
 export async function createCommentAction(
@@ -415,7 +437,7 @@ export async function deleteCommentAction(
   const fallbackPostId = str(formData, "postId");
   if (!commentId) return { error: "Missing comment." };
 
-  const result = await deleteOwnComment(commentId, member.id);
+  const result = await deleteComment(commentId, member.id, member.is_admin);
   if (!result.deleted) {
     return { error: "Could not delete comment." };
   }
@@ -423,8 +445,9 @@ export async function deleteCommentAction(
   const targetPostId = result.postId || fallbackPostId;
   revalidatePath("/");
   if (targetPostId) revalidatePath(`/post/${targetPostId}`);
-  revalidatePath(`/u/${member.handle}`);
-  revalidatePath(`/u/${member.handle}/comments`);
+  const authorHandle = result.authorHandle || member.handle;
+  revalidatePath(`/u/${authorHandle}`);
+  revalidatePath(`/u/${authorHandle}/comments`);
 
   if (targetPostId) {
     redirect(`/post/${targetPostId}`);

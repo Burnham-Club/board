@@ -15,6 +15,7 @@ import type { PostComment } from "@/lib/types";
 interface CommentSectionProps {
   postId: string;
   viewerId: string;
+  isAdmin: boolean;
   comments: PostComment[];
   profileComplete: boolean;
 }
@@ -65,15 +66,18 @@ function CommentBranch({
   node,
   postId,
   viewerId,
+  isAdmin,
   profileComplete,
 }: {
   node: CommentTreeNode;
   postId: string;
   viewerId: string;
+  isAdmin: boolean;
   profileComplete: boolean;
 }) {
   const router = useRouter();
   const isOwnComment = node.author_id === viewerId;
+  const canDelete = isOwnComment || isAdmin;
   const [replyOpen, setReplyOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [upvoted, setUpvoted] = useState(
@@ -140,7 +144,12 @@ function CommentBranch({
 
         <div className="comment-content">
           <div className="comment-meta">
-            <Link href={`/u/${node.author_handle}`}>{node.author_handle}</Link>{" "}
+            <Link
+              href={`/u/${node.author_handle}`}
+              className={node.author_is_admin ? "admin-handle" : undefined}
+            >
+              {node.author_handle}
+            </Link>{" "}
             {timeAgo(node.created_at)}
             {!isOwnComment && upvoted && !collapsed && (
               <>
@@ -155,7 +164,7 @@ function CommentBranch({
                 </button>
               </>
             )}
-            {isOwnComment && !collapsed && (
+            {canDelete && !collapsed && (
               <>
                 {" | "}
                 {confirmDelete ? (
@@ -253,6 +262,7 @@ function CommentBranch({
               node={child}
               postId={postId}
               viewerId={viewerId}
+              isAdmin={isAdmin}
               profileComplete={profileComplete}
             />
           ))}
@@ -265,6 +275,7 @@ function CommentBranch({
 export function CommentSection({
   postId,
   viewerId,
+  isAdmin,
   comments,
   profileComplete,
 }: CommentSectionProps) {
@@ -319,6 +330,7 @@ export function CommentSection({
               node={node}
               postId={postId}
               viewerId={viewerId}
+              isAdmin={isAdmin}
               profileComplete={profileComplete}
             />
           ))}

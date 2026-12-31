@@ -16,6 +16,14 @@ Minimal, invite-only Hacker News-style forum and member directory, built for **G
   - `/u/[handle]` — Profile view/editor, plus `/submissions`, `/comments`, and `/password`.
   - `/reset-password` — Password reset form reached from an emailed link.
 
+## Admins
+
+Members with `is_admin = 1` can delete any post or comment and pin one post at a time to the top of the board. Grant or revoke admin directly in D1:
+
+```sql
+UPDATE members SET is_admin = 1 WHERE handle = 'username';
+```
+
 ## Analytics
 
 - **Workers Observability:** Enabled in [`wrangler.jsonc`](wrangler.jsonc) (`observability.enabled: true` with invocation logs).

@@ -6,13 +6,21 @@ import { extractHostname, timeAgo } from "@/lib/format";
 import { getTagLabel, type FeedPost } from "@/lib/types";
 import { UpvoteButton } from "./UpvoteButton";
 import { DeletePostControl } from "./DeletePostControl";
+import { PinPostControl } from "./PinPostControl";
 
 interface FeedListProps {
   posts: FeedPost[];
   viewerId: string;
+  isAdmin?: boolean;
+  showPinned?: boolean;
 }
 
-export function FeedList({ posts, viewerId }: FeedListProps) {
+export function FeedList({
+  posts,
+  viewerId,
+  isAdmin = false,
+  showPinned = false,
+}: FeedListProps) {
   const [pointOverrides, setPointOverrides] = useState<Record<string, number>>(
     {}
   );
@@ -21,16 +29,23 @@ export function FeedList({ posts, viewerId }: FeedListProps) {
     return <p className="muted">No posts yet.</p>;
   }
 
+  let regularRank = 0;
+
   return (
     <ol className="feed-list">
-      {posts.map((post, idx) => {
+      {posts.map((post) => {
         const points = pointOverrides[post.id] ?? post.points;
         const host = extractHostname(post.url);
         const isOwn = post.author_id === viewerId;
+        const renderAsPinned = showPinned && post.is_pinned;
+        const rankLabel = renderAsPinned ? "" : `${++regularRank}.`;
 
         return (
-          <li key={post.id} className="feed-item">
-            <span className="feed-rank">{idx + 1}.</span>
+          <li
+            key={post.id}
+            className={`feed-item${renderAsPinned ? " feed-item-pinned" : ""}`}
+          >
+            <span className="feed-rank">{rankLabel}</span>
             <UpvoteButton
               postId={post.id}
               initialPoints={points}
@@ -56,8 +71,17 @@ export function FeedList({ posts, viewerId }: FeedListProps) {
               </div>
 
               <div className="feed-subtext">
+                {post.is_pinned && (
+                  <>
+                    <span className="pinned-label">pinned</span>
+                    {" | "}
+                  </>
+                )}
                 {points} point{points === 1 ? "" : "s"} by{" "}
-                <Link href={`/u/${post.author_handle}`}>
+                <Link
+                  href={`/u/${post.author_handle}`}
+                  className={post.author_is_admin ? "admin-handle" : undefined}
+                >
                   {post.author_handle}
                 </Link>{" "}
                 <Link href={`/post/${post.id}`}>
@@ -69,7 +93,10 @@ export function FeedList({ posts, viewerId }: FeedListProps) {
                     ? "discuss"
                     : `${post.comment_count} comment${post.comment_count === 1 ? "" : "s"}`}
                 </Link>
-                {isOwn && <DeletePostControl postId={post.id} />}
+                {isAdmin && (
+                  <PinPostControl postId={post.id} isPinned={post.is_pinned} />
+                )}
+                {(isOwn || isAdmin) && <DeletePostControl postId={post.id} />}
               </div>
             </div>
           </li>
